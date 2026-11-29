@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'path_data.dart';
 
-const _bg = Color(0xff101513);
-const _panel = Color(0xff202923);
-const _line = Color(0xff45554b);
-const _mint = Color(0xffc5edaa);
-const _white = Color(0xfff0f3ee);
-const _muted = Color(0xffbdc9bf);
-const _gold = Color(0xffffbd85);
+const _bg = Color(0xfff6f5ff);
+const _panel = Color(0xffffffff);
+const _line = Color(0xffddd8ef);
+const _mint = Color(0xff5336ae);
+const _white = Color(0xff241b42);
+const _muted = Color(0xff625979);
+const _gold = Color(0xff995018);
 
 class LearningPath extends StatefulWidget {
   final int completed;
@@ -65,6 +65,32 @@ class _LearningPathState extends State<LearningPath> {
     setState(() => selected = (i + 1).clamp(0, total - 1).toInt());
   }
 
+  Widget _node(int index) {
+    final done = index < widget.completed;
+    final active = index == current && !done;
+    final picked = selected == index;
+    final boss = step(index)['boss'] == true;
+    final fill = done ? const Color(0xffd9f4e8) : active ? _mint : _panel;
+    final foreground = done ? const Color(0xff16654d) : active ? Colors.white : _white;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 7),
+      child: SizedBox(width: 210, child: Material(
+        color: fill, clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22),
+          side: BorderSide(color: picked ? _mint : _line)),
+        child: Semantics(selected: picked, label: status(index), child: ListTile(
+          dense: true, onTap: () => setState(() => selected = index),
+          leading: Icon(done ? Icons.check_rounded : boss ? Icons.flag_outlined :
+            active ? Icons.play_arrow_rounded : Icons.lock_outline, color: foreground),
+          title: Text(step(index)['title'], style: TextStyle(
+            color: foreground, fontWeight: FontWeight.w800)),
+          subtitle: Text(boss ? 'Практика на ПК' : 'Шаг ${index + 1}',
+            style: TextStyle(color: foreground)),
+        )),
+      )),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final data = pathChapters[chapter];
@@ -82,42 +108,17 @@ class _LearningPathState extends State<LearningPath> {
         const SizedBox(height: 8),
         Text(data['description'], style: const TextStyle(color: _muted, height: 1.36)),
         const SizedBox(height: 18),
-        DecoratedBox(decoration: BoxDecoration(color: _panel, borderRadius: BorderRadius.circular(22)),
-          child: Padding(padding: const EdgeInsets.fromLTRB(10, 15, 10, 16), child: Column(children: [
-            Stack(alignment: Alignment.center, children: [
-              Padding(padding: const EdgeInsets.symmetric(horizontal: 24), child: Container(height: 2, color: _line)),
-              Row(children: List.generate(5, (n) {
-                final i = chapter * 5 + n;
-                final picked = selected == i;
-                final color = i <= current ? _mint : _muted;
-                return Expanded(child: Semantics(button: true, selected: picked, label: 'Шаг ${i + 1}. ${step(i)['title']}. ${status(i)}',
-                  child: InkWell(onTap: () => setState(() => selected = i), borderRadius: BorderRadius.circular(24),
-                    child: ExcludeSemantics(child: SizedBox(height: 52, child: Center(child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 170), height: 41, width: 41,
-                      decoration: BoxDecoration(shape: BoxShape.circle, color: i <= current ? _mint : _panel, border: Border.all(color: picked ? _gold : i <= current ? _mint : _line, width: picked ? 3 : 1)),
-                      child: Center(child: i < widget.completed || n == 4 || i > current
-                        ? Icon(i < widget.completed ? Icons.check : n == 4 ? Icons.flag_outlined : Icons.lock_outline, size: 18, color: i <= current ? _bg : color)
-                        : Text('${n + 1}', style: const TextStyle(color: _bg, fontWeight: FontWeight.bold))))))))));
-              })),
-            ]),
-            Row(crossAxisAlignment: CrossAxisAlignment.start, children: List.generate(5, (n) {
-              final i = chapter * 5 + n;
-              return Expanded(child: InkWell(
-                onTap: () => setState(() => selected = i),
-                child: Padding(padding: const EdgeInsets.symmetric(horizontal: 2),
-                  child: Text(step(i)['title'], maxLines: 2, overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.center, style: TextStyle(
-                      fontSize: 11, height: 1.2, color: selected == i ? _white : _muted))),
-              ));
-            })),
-            const Padding(padding: EdgeInsets.symmetric(vertical: 10), child: Divider(height: 1, color: _line)),
-            Padding(padding: const EdgeInsets.symmetric(horizontal: 6), child: Align(alignment: Alignment.centerLeft, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('${status(selected)}  ·  ${boss ? "Практика на ПК" : "Урок ${selected + 1}"}', style: TextStyle(color: boss ? _gold : _mint, fontSize: 13)),
-              const SizedBox(height: 6),
-              Text(step(selected)['title'], style: const TextStyle(color: _white, fontWeight: FontWeight.w700, fontSize: 19, height: 1.2)),
-              if (locked) Padding(padding: const EdgeInsets.only(top: 8), child: Text('Откроется после шага $selected.', style: const TextStyle(color: _muted))),
-            ]))),
-          ]))),
+        if (locked)
+          Text('Откроется после шага $selected.', style: const TextStyle(color: _muted)),
+        for (var group = chapter; group < pathChapters.length; group++) ...[
+          if (group != chapter)
+            Padding(padding: const EdgeInsets.only(top: 24, bottom: 8),
+              child: Text(pathChapters[group]['title'], style: const TextStyle(
+                color: _white, fontSize: 23, fontWeight: FontWeight.w800))),
+          for (var n = 0; n < 5; n++)
+            Align(alignment: Alignment(const [0.0, -.85, -.35, .85, .3][n], 0),
+              child: _node(group * 5 + n)),
+        ],
       ])),
       Padding(padding: const EdgeInsets.fromLTRB(18, 4, 18, 8), child: _button(
         locked ? 'К текущему шагу' : selected < widget.completed ? 'Повторить шаг' : boss ? 'Открыть практику' : 'Начать урок', open)),
@@ -126,7 +127,7 @@ class _LearningPathState extends State<LearningPath> {
 }
 
 Widget _button(String label, VoidCallback? onPressed) => SizedBox(width: double.infinity, child: FilledButton(
-  onPressed: onPressed, style: FilledButton.styleFrom(backgroundColor: _mint, foregroundColor: _bg,
+  onPressed: onPressed, style: FilledButton.styleFrom(backgroundColor: _mint, foregroundColor: Colors.white,
     minimumSize: const Size(0, 48), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
   child: Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
 ));
@@ -166,7 +167,7 @@ class _PathLessonState extends State<_PathLesson> {
           const Text('Самопроверка', style: TextStyle(color: _gold, fontWeight: FontWeight.w700)),
           const SizedBox(height: 8),
           for (var i = 0; i < criteria.length; i++)
-            CheckboxListTile(contentPadding: EdgeInsets.zero, controlAffinity: ListTileControlAffinity.leading, activeColor: _mint, checkColor: _bg,
+            CheckboxListTile(contentPadding: EdgeInsets.zero, controlAffinity: ListTileControlAffinity.leading, activeColor: _mint, checkColor: Colors.white,
               value: widget.done || checks.contains(i), onChanged: widget.done ? null : (v) => setState(() { if (v == true) { checks.add(i); } else { checks.remove(i); } }),
               title: Text(criteria[i].trim(), style: const TextStyle(color: _white, height: 1.4))),
         ])),
