@@ -539,19 +539,25 @@ class _CourseState extends State<Course> {
     title('Прогресс'),
     gap(18),
     Container(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(
-        color: const Color(0xffe4e8d4), borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xffd3d9bf))),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        const Text('Шаги курса', style: TextStyle(fontWeight: FontWeight.w700)),
-        gap(7),
-        Text('$pathDone / $pathLength', style: const TextStyle(
-          fontSize: 38, fontWeight: FontWeight.w800, color: Color(0xff334127))),
-        gap(12),
-        ClipRRect(borderRadius: BorderRadius.circular(8), child: LinearProgressIndicator(
-          value: pathDone / pathLength, minHeight: 8,
-          backgroundColor: Colors.white, color: const Color(0xff596c41))),
+        color: const Color(0xff343f29), borderRadius: BorderRadius.circular(24)),
+      child: Row(children: [
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Text('Шаги курса', style: TextStyle(
+            color: Color(0xffe5ead6), fontWeight: FontWeight.w600)),
+          gap(8),
+          Text('$pathDone / $pathLength', style: const TextStyle(
+            fontSize: 35, color: Colors.white, height: 1, fontWeight: FontWeight.w800)),
+        ])),
+        const SizedBox(width: 14),
+        SizedBox.square(dimension: 74, child: Stack(alignment: Alignment.center, children: [
+          Positioned.fill(child: CircularProgressIndicator(
+            value: pathDone / pathLength, strokeWidth: 6,
+            backgroundColor: const Color(0xff515c45), color: const Color(0xffffb17a))),
+          Text('${(pathDone * 100 / pathLength).round()}%', style: const TextStyle(
+            color: Colors.white, fontWeight: FontWeight.w800)),
+        ])),
       ]),
     ),
     gap(14),
