@@ -70,27 +70,57 @@ class _LearningPathState extends State<LearningPath> {
     final active = index == current && !done;
     final picked = selected == index;
     final boss = step(index)['boss'] == true;
-    final fill = done ? const Color(0xffdbe3c7) : active ? _mint : _panel;
-    final foreground = done ? const Color(0xff344624) : active ? Colors.white : _white;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      child: SizedBox(width: 218, height: 72, child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        decoration: BoxDecoration(color: fill, borderRadius: BorderRadius.circular(22)),
-        child: Material(
-        color: Colors.transparent, clipBehavior: Clip.antiAlias,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22),
-          side: BorderSide(color: picked ? _mint : _line)),
-        child: Semantics(selected: picked, label: status(index), child: ListTile(
-          dense: true, onTap: () => setState(() => selected = index),
-          leading: Icon(done ? Icons.check_rounded : boss ? Icons.flag_outlined :
-            active ? Icons.play_arrow_rounded : Icons.lock_outline, color: foreground),
-          title: Text(step(index)['title'], style: TextStyle(
-            color: foreground, fontWeight: FontWeight.w800), maxLines: 2, overflow: TextOverflow.ellipsis),
-          subtitle: Text(boss ? 'Практика на ПК' : 'Шаг ${index + 1}',
-            style: TextStyle(color: foreground)),
-        )),
-      ))),
+    final fill = done ? const Color(0xff495737) : active ? _mint : _panel;
+    final foreground = done || active ? Colors.white : _muted;
+    final offset = const [0.0, -.52, 0.0, .52][index % 4];
+    final duration = MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero : const Duration(milliseconds: 180);
+    return Align(
+      alignment: Alignment(offset, 0),
+      child: SizedBox(
+        width: 150,
+        height: 116,
+        child: Semantics(
+          button: true,
+          selected: picked,
+          label: 'Шаг ${index + 1}. ${status(index)}',
+          child: InkWell(
+            borderRadius: BorderRadius.circular(20),
+            onTap: () => setState(() => selected = index),
+            child: Column(children: [
+              AnimatedScale(
+                scale: picked ? 1 : .92,
+                duration: duration,
+                curve: Curves.easeOutCubic,
+                child: AnimatedContainer(
+                  width: 58, height: 58, duration: duration,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: fill,
+                    border: Border.all(color: picked ? _mint : _line, width: 2),
+                    boxShadow: [BoxShadow(
+                      color: done ? const Color(0xff303c24) :
+                        active ? const Color(0xff733416) : const Color(0xffdfddcd),
+                      offset: const Offset(0, 4),
+                    )],
+                  ),
+                  child: Icon(done ? Icons.check_rounded : boss ? Icons.flag_outlined :
+                    active ? Icons.play_arrow_rounded : Icons.lock_outline,
+                    color: foreground, size: 24),
+                ),
+              ),
+              const SizedBox(height: 10),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: Text(step(index)['title'],
+                  textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: active ? _mint : _white, fontSize: 13,
+                    height: 1.14, fontWeight: picked ? FontWeight.w800 : FontWeight.w600)),
+              ),
+            ]),
+          ),
+        ),
+      ),
     );
   }
 
@@ -107,10 +137,23 @@ class _LearningPathState extends State<LearningPath> {
           IconButton(tooltip: 'Предыдущая глава', onPressed: chapter > 0 ? () => pickChapter(chapter - 1) : null, icon: const Icon(Icons.chevron_left)),
           IconButton(tooltip: 'Следующая глава', onPressed: chapter + 1 < pathChapters.length ? () => pickChapter(chapter + 1) : null, icon: const Icon(Icons.chevron_right)),
         ]),
-        Text(data['title'], style: const TextStyle(color: _white, fontSize: 29, fontWeight: FontWeight.w700, height: 1.1)),
-        const SizedBox(height: 8),
-        Text(data['description'], style: const TextStyle(color: _muted, height: 1.36)),
-        const SizedBox(height: 18),
+        Container(
+          padding: const EdgeInsets.fromLTRB(20, 18, 16, 18),
+          decoration: BoxDecoration(
+            color: const Color(0xff343f29), borderRadius: BorderRadius.circular(22)),
+          child: Row(children: [
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(data['title'], style: const TextStyle(color: Color(0xfffffaf0),
+                fontSize: 25, height: 1.04, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 7),
+              Text(data['description'], style: const TextStyle(
+                color: Color(0xffe5ead6), fontSize: 13, height: 1.32)),
+            ])),
+            const SizedBox(width: 12),
+            const Icon(Icons.auto_stories_outlined, size: 31, color: Color(0xffffb17a)),
+          ]),
+        ),
+        const SizedBox(height: 16),
         if (locked)
           Text('Откроется после шага $selected.', style: const TextStyle(color: _muted)),
         for (var group = chapter; group < pathChapters.length; group++) ...[
@@ -119,8 +162,7 @@ class _LearningPathState extends State<LearningPath> {
               child: Text(pathChapters[group]['title'], style: const TextStyle(
                 color: _white, fontSize: 23, fontWeight: FontWeight.w800))),
           for (var n = 0; n < 5; n++)
-            Align(alignment: Alignment(const [-.62, 0.0, .62, 0.0, -.62][n], 0),
-              child: _node(group * 5 + n)),
+            _node(group * 5 + n),
         ],
       ])),
       Container(
