@@ -21,6 +21,8 @@ jobs:
           cache: true
       - working-directory: mobile
         run: flutter pub get && flutter test --platform chrome test/phone_layout_test.dart && flutter build web --release --base-href /terminal-1c/
+      - name: Version the web entrypoints
+        run: sed -i "s/notebook-2/${GITHUB_SHA}/g" mobile/build/web/index.html mobile/build/web/flutter_bootstrap.js
       - uses: actions/upload-pages-artifact@v3
         with:
           path: mobile/build/web
