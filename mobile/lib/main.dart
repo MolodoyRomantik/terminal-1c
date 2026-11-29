@@ -13,10 +13,10 @@ external JSString? readValue(JSString key);
 external void writeValue(JSString key, JSString value);
 
 const key = 'terminal-course-v1';
-const lime = Color(0xffb4f447),
-    ink = Color(0xff101110),
-    paper = Color(0xff101110);
-const graphite = Color(0xff202120), raised = Color(0xff2d2e2c), lilac = Color(0xffbd92ff), soft = Color(0xffb4b5b1);
+const lime = Color(0xffded0ff),
+    ink = Color(0xff241b42),
+    paper = Color(0xfff6f5ff);
+const graphite = Colors.white, raised = Color(0xffeee8ff), lilac = Color(0xff5639ac), soft = Color(0xff605874);
 const mods = [
   'Знакомство с 1С',
   'Устройство базы',
@@ -51,7 +51,7 @@ Future<void> main() async {
       title: 'Терминал 1С',
       theme: ThemeData(
         useMaterial3: true,
-        colorScheme: ColorScheme.fromSeed(seedColor: lime, brightness: Brightness.dark, surface: graphite).copyWith(primary:lime, onPrimary:ink),
+        colorScheme: ColorScheme.fromSeed(seedColor: lime, brightness: Brightness.light, surface: graphite).copyWith(primary:lime, onPrimary:ink),
         scaffoldBackgroundColor: paper,
       ),
       home: Course(data, state),
@@ -533,14 +533,33 @@ class _CourseState extends State<Course> {
 
   Widget pathHome() => LearningPath(completed: pathDone, onComplete: completePathStep);
 
-  Widget stats()=>list([
-    title('Прогресс'),gap(20),
-    Card(color:graphite,child:ListTile(title:const Text('Шаги нового курса'),trailing:Text('$pathDone / $pathLength'))),
-    Card(color:graphite,child:ListTile(title:const Text('Практические работы'),trailing:Text('${pathDone ~/ 5} / ${pathChapters.length}'))),
-    Card(color:graphite,child:ListTile(title:const Text('Верные ответы в играх'),trailing:Text("${st['good']??0} / ${st['total']??0}"))),
+  Widget stats() => list([
+    title('Прогресс'),
+    gap(18),
+    Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: const Color(0xffebe3ff), borderRadius: BorderRadius.circular(26)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Text('Шаги курса', style: TextStyle(fontWeight: FontWeight.w700)),
+        gap(7),
+        Text('$pathDone / $pathLength', style: const TextStyle(
+          fontSize: 38, fontWeight: FontWeight.w800, color: Color(0xff49308d))),
+        gap(12),
+        ClipRRect(borderRadius: BorderRadius.circular(8), child: LinearProgressIndicator(
+          value: pathDone / pathLength, minHeight: 8,
+          backgroundColor: Colors.white, color: const Color(0xff6946cc))),
+      ]),
+    ),
+    gap(14),
+    tile(Icons.flag_outlined, 'Практические работы', () => setState(() => tab = 0),
+      sub: '${pathDone ~/ 5} из ${pathChapters.length} завершено'),
+    tile(Icons.extension_outlined, 'Верные ответы в играх', () => setState(() => tab = 1),
+      sub: "${st['good'] ?? 0} из ${st['total'] ?? 0}"),
     if (st.containsKey('at') || completed > 0)
-      tile(Icons.history, 'Предыдущий курс', () => setState(() {module=0;screen='catalog';}), sub: 'Сохранённые уроки · $completed из 60'),
-    gap(14),label('Прогресс сохраняется на этом устройстве.')
+      tile(Icons.history, 'Предыдущий курс',
+        () => setState(() { module = 0; screen = 'catalog'; }),
+        sub: 'Сохранённые уроки · $completed из 60'),
   ]);
   @override
   Widget build(BuildContext context) {
@@ -582,10 +601,18 @@ class _CourseState extends State<Course> {
             ),
           ),
         ),
-        bottomNavigationBar: screen!='home' ? null : SafeArea(top:false,child:Center(heightFactor:1,child:ConstrainedBox(constraints:const BoxConstraints(maxWidth:620),child:Container(
-          margin:const EdgeInsets.fromLTRB(16,4,16,10),padding:const EdgeInsets.all(6),decoration:BoxDecoration(color:graphite,borderRadius:BorderRadius.circular(30)),
-          child:Row(children:[for(int n=0;n<3;n++)Expanded(child:Semantics(button:true,selected:tab==n,label:['Путь','Игры','Прогресс'][n],child:InkWell(borderRadius:BorderRadius.circular(24),onTap:()=>setState(()=>tab=n),child:AnimatedContainer(duration:const Duration(milliseconds:180),height:52,alignment:Alignment.center,decoration:BoxDecoration(color:tab==n?lime:Colors.transparent,borderRadius:BorderRadius.circular(24)),child:Wrap(alignment:WrapAlignment.center,crossAxisAlignment:WrapCrossAlignment.center,spacing:5,children:[Icon([Icons.auto_stories_outlined,Icons.grid_view_rounded,Icons.donut_large][n],size:19,color:tab==n?ink:soft),Text(['Путь','Игры','Прогресс'][n],style:TextStyle(color:tab==n?ink:soft,fontSize:12,fontWeight:FontWeight.w700))])))))])
-        )))),
+        bottomNavigationBar: screen != 'home' ? null : NavigationBar(
+          height: 68,
+          backgroundColor: Colors.white,
+          indicatorColor: const Color(0xffe8deff),
+          selectedIndex: tab,
+          onDestinationSelected: (index) => setState(() => tab = index),
+          destinations: const [
+            NavigationDestination(icon: Icon(Icons.route_outlined), label: 'Путь'),
+            NavigationDestination(icon: Icon(Icons.extension_outlined), label: 'Игры'),
+            NavigationDestination(icon: Icon(Icons.bar_chart_rounded), label: 'Прогресс'),
+          ],
+        ),
       ),
     );
   }
