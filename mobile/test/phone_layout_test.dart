@@ -27,6 +27,54 @@ void main() {
     });
   }
 
+  testWidgets('Saved progress restores the current boss and gates the next chapter', (tester) async {
+    final state = <String, dynamic>{'learningPath90Completed': 4, 'at': 2};
+    final data = {'lessons': List.generate(60, (i) => {'title': 'Урок ${i + 1}'})};
+    await tester.pumpWidget(MaterialApp(home: course.Course(data, state)));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Следующая глава'));
+    await tester.pumpAndSettle();
+    expect(find.text('Откроется после шага 5.'), findsOneWidget);
+    await tester.tap(find.text('К текущему шагу'));
+    await tester.pumpAndSettle();
+    expect(state['learningPath90Completed'], 4);
+
+    await tester.tap(find.text('Открыть практику'));
+    await tester.pumpAndSettle();
+    final finish = find.widgetWithText(FilledButton, 'Завершить шаг');
+    expect(tester.widget<FilledButton>(finish).onPressed, isNull);
+    final scroll = find.descendant(of: find.byType(ListView), matching: find.byType(Scrollable)).first;
+    final unchecked = find.byWidgetPredicate((w) => w is CheckboxListTile && w.value == false);
+    for (int i = 0; i < 20 && tester.widget<FilledButton>(finish).onPressed == null; i++) {
+      await tester.scrollUntilVisible(unchecked.first, 140, scrollable: scroll);
+      await tester.tap(unchecked.first);
+      await tester.pumpAndSettle();
+    }
+    expect(tester.widget<FilledButton>(finish).onPressed, isNotNull);
+    await tester.tap(finish);
+    await tester.pumpAndSettle();
+    expect(state['learningPath90Completed'], 5);
+    expect(state['at'], 2);
+    expect(find.text('Глава 2 из 18'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpWidget(MaterialApp(home: course.Course(data, Map.of(state))));
+    await tester.pumpAndSettle();
+    expect(find.text('Глава 2 из 18'), findsOneWidget);
+    await tester.tap(find.byTooltip('Предыдущая глава'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Повторить шаг'));
+    await tester.pumpAndSettle();
+    expect(find.byWidgetPredicate((w) => w is CheckboxListTile && w.onChanged != null), findsNothing);
+    await tester.tap(find.text('Вернуться на карту'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Прогресс'));
+    await tester.pumpAndSettle();
+    expect(find.text('5 / 90'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Terminology opens the illustrated training library', (tester) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(414, 768);

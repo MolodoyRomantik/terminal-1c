@@ -4,6 +4,8 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'terminology.dart';
+import 'learning_path.dart';
+import 'path_data.dart';
 
 @JS('localStorage.getItem')
 external JSString? readValue(JSString key);
@@ -517,10 +519,27 @@ class _CourseState extends State<Course> {
       if(graded)Padding(padding:const EdgeInsets.fromLTRB(20,8,20,14),child:action('Ещё задание',()=>round(mode)))
     ]);
   }
+  int get pathLength => pathChapters.fold<int>(0, (sum, chapter) => sum + (chapter['steps'] as List).length);
+  int get pathDone {
+    final saved = st['learningPath90Completed'];
+    return saved is int ? saved.clamp(0, pathLength) : 0;
+  }
+
+  void completePathStep(int index) {
+    if (index == pathDone && index < pathLength) {
+      edit(() => st['learningPath90Completed'] = index + 1);
+    }
+  }
+
+  Widget pathHome() => LearningPath(completed: pathDone, onComplete: completePathStep);
+
   Widget stats()=>list([
-    title('Прогресс'),gap(24),rings(),gap(16),
-    Card(color:graphite,child:ListTile(title:const Text('Завершено уроков'),trailing:Text('$completed / 60'))),
+    title('Прогресс'),gap(20),
+    Card(color:graphite,child:ListTile(title:const Text('Шаги нового курса'),trailing:Text('$pathDone / $pathLength'))),
+    Card(color:graphite,child:ListTile(title:const Text('Практические работы'),trailing:Text('${pathDone ~/ 5} / ${pathChapters.length}'))),
     Card(color:graphite,child:ListTile(title:const Text('Верные ответы в играх'),trailing:Text("${st['good']??0} / ${st['total']??0}"))),
+    if (st.containsKey('at') || completed > 0)
+      tile(Icons.history, 'Предыдущий курс', () => setState(() {module=0;screen='catalog';}), sub: 'Сохранённые уроки · $completed из 60'),
     gap(14),label('Прогресс сохраняется на этом устройстве.')
   ]);
   @override
@@ -556,7 +575,7 @@ class _CourseState extends State<Course> {
                     'catalog' => catalog(),
                     'round' => gameRound(),
                     'board' => RouteBoard(memory: st, persist: save),
-                    _ => [home, gameHome, stats][tab](),
+                    _ => [pathHome, gameHome, stats][tab](),
                   },
                 ),
               ),
