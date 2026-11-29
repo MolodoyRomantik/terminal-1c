@@ -12,7 +12,7 @@ export default {
       const result = await fetch('https://api.telegram.org/bot' + env.BOT_TOKEN + '/sendMessage', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ chat_id: message.chat.id, text: 'Открой курс и продолжи с текущего шага.',
-          reply_markup: { is_persistent: true, resize_keyboard: true, keyboard: [[{ text: 'Учиться', web_app: { url: 'https://molodoyromantik.github.io/terminal-1c/' } }]] } }),
+          reply_markup: { is_persistent: true, resize_keyboard: true, keyboard: [[{ text: 'Учиться', style: 'primary', web_app: { url: 'https://molodoyromantik.github.io/terminal-1c/' } }]] } }),
       });
       if (!result.ok) return new Response(null, { status: result.status === 403 ? 200 : 502 });
     }
