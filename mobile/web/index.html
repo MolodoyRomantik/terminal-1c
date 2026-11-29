@@ -7,21 +7,40 @@
   <meta name="theme-color" content="#101110">
   <title>Терминал 1С</title>
   <style>
-    html, body { margin: 0; height: 100%; background: #101110; }
-    html.telegram-fullscreen flutter-view {
-      top: calc(var(--tg-safe-area-inset-top, 0px) + var(--tg-content-safe-area-inset-top, 0px)) !important;
-      height: calc(100% - var(--tg-safe-area-inset-top, 0px) - var(--tg-content-safe-area-inset-top, 0px) - var(--tg-safe-area-inset-bottom, 0px) - var(--tg-content-safe-area-inset-bottom, 0px)) !important;
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #101110; }
+    #viewport { position: absolute; top: 0; left: 0; right: 0; height: 100%; height: 100dvh; box-sizing: border-box; }
+    #viewport.fullscreen {
+      padding-top: calc(max(env(safe-area-inset-top, 0px), var(--tg-safe-area-inset-top, 0px)) + var(--tg-content-safe-area-inset-top, 0px));
+      padding-bottom: calc(max(env(safe-area-inset-bottom, 0px), var(--tg-safe-area-inset-bottom, 0px)) + var(--tg-content-safe-area-inset-bottom, 0px));
+      padding-left: calc(var(--tg-safe-area-inset-left, 0px) + var(--tg-content-safe-area-inset-left, 0px));
+      padding-right: calc(var(--tg-safe-area-inset-right, 0px) + var(--tg-content-safe-area-inset-right, 0px));
     }
+    #course-host { position: relative; width: 100%; height: 100%; overflow: hidden; }
   </style>
 </head>
 <body>
+  <div id="viewport"><div id="course-host"></div></div>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <script>
     const app = window.Telegram?.WebApp;
-    if (app && app.platform !== 'unknown') {
-      const updateLayout = () => document.documentElement.classList.toggle('telegram-fullscreen', !!app.isFullscreen);
-      app.onEvent('fullscreenChanged', updateLayout);
-      updateLayout();
+    const telegram = app && app.platform !== 'unknown';
+    const viewport = document.getElementById('viewport');
+    function resizeCourse() {
+      const heights = [window.innerHeight, window.visualViewport?.height];
+      if (telegram) heights.push(app.viewportStableHeight, app.viewportHeight);
+      const measured = heights.filter(value => Number.isFinite(value) && value > 0);
+      if (measured.length) viewport.style.height = Math.floor(Math.min(...measured)) + 'px';
+      viewport.classList.toggle('fullscreen', Boolean(telegram && app.isFullscreen));
+    }
+    window.addEventListener('resize', resizeCourse);
+    window.visualViewport?.addEventListener('resize', resizeCourse);
+    if (telegram) {
+      for (const event of ['viewportChanged', 'fullscreenChanged', 'safeAreaChanged', 'contentSafeAreaChanged', 'activated']) {
+        app.onEvent(event, resizeCourse);
+      }
+    }
+    resizeCourse();
+    if (telegram) {
       app.ready();
       app.expand();
       if (app.isVersionAtLeast('8.0') && !app.isFullscreen) {
