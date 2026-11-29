@@ -3,12 +3,12 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-const _bg = Color(0xff111412);
-const _surface = Color(0xff202720);
-const _accent = Color(0xffb4f447);
-const _muted = Color(0xffb4c0b2);
-const _green = Color(0xff80e5ac);
-const _red = Color(0xffffaba3);
+const _bg = Color(0xfff4f0e5);
+const _surface = Color(0xfffffdf6);
+const _accent = Color(0xffa43d13);
+const _muted = Color(0xff60634f);
+const _green = Color(0xff346342);
+const _red = Color(0xff933b32);
 
 class TermOption {
   final String id, text, explanation;
@@ -39,10 +39,12 @@ class TermCard {
 
 class TerminologyPage extends StatefulWidget {
   final Map progress;
+  final bool embedded;
   final VoidCallback onSave;
   const TerminologyPage({
     super.key,
     required this.progress,
+    this.embedded = false,
     required this.onSave,
   });
   @override
@@ -188,7 +190,7 @@ class _TerminologyPageState extends State<TerminologyPage> {
       style: FilledButton.styleFrom(
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 17),
         backgroundColor: secondary ? _surface : _accent,
-        foregroundColor: secondary ? Colors.white : _bg,
+        foregroundColor: secondary ? const Color(0xff282c1f) : Colors.white,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
       ),
       child: Text(
@@ -202,14 +204,14 @@ class _TerminologyPageState extends State<TerminologyPage> {
   Widget heading(String text) => Text(
     text,
     style: const TextStyle(
-      color: Colors.white,
+      color: const Color(0xff282c1f),
       fontSize: 28,
       height: 1.12,
       fontWeight: FontWeight.w800,
       letterSpacing: -.7,
     ),
   );
-  Widget body(String text, {Color color = Colors.white}) =>
+  Widget body(String text, {Color color = const Color(0xff282c1f)}) =>
       Text(text, style: TextStyle(color: color, fontSize: 16, height: 1.45));
   Widget panel(List<Widget> children, {Color color = _surface}) => Container(
     padding: const EdgeInsets.all(18),
@@ -223,10 +225,10 @@ class _TerminologyPageState extends State<TerminologyPage> {
     ),
   );
   List<Widget> library() => [
-    heading('Слова становятся понятнее'),
+    heading('Термины 1С'),
     gap(10),
     body(
-      'Короткая ситуация с завода. Четыре ответа. Разбор с картинкой.',
+      'Четыре вопроса за тренировку. После каждого ответа — разбор со снимком 1С.',
       color: _muted,
     ),
     gap(22),
@@ -246,7 +248,7 @@ class _TerminologyPageState extends State<TerminologyPage> {
       LinearProgressIndicator(
         value: cards.isEmpty ? 0 : learned / cards.length,
         color: _accent,
-        backgroundColor: const Color(0xff394336),
+        backgroundColor: const Color(0xffe0e4d0),
         minHeight: 7,
         borderRadius: BorderRadius.circular(8),
       ),
@@ -278,7 +280,7 @@ class _TerminologyPageState extends State<TerminologyPage> {
                 decoration: BoxDecoration(
                   color: done == items.length
                       ? _accent
-                      : const Color(0xff35422e),
+                      : const Color(0xffe6ebd7),
                   borderRadius: BorderRadius.circular(14),
                 ),
                 child: Icon(
@@ -294,7 +296,7 @@ class _TerminologyPageState extends State<TerminologyPage> {
                     Text(
                       'Тренировка ${n + 1}',
                       style: const TextStyle(
-                        color: Colors.white,
+                        color: const Color(0xff282c1f),
                         fontWeight: FontWeight.w700,
                         fontSize: 17,
                       ),
@@ -338,7 +340,7 @@ class _TerminologyPageState extends State<TerminologyPage> {
                   IconButton(
                     tooltip: 'Закрыть изображение',
                     onPressed: () => Navigator.pop(context),
-                    icon: const Icon(Icons.close, color: Colors.white),
+                    icon: const Icon(Icons.close, color: Color(0xff282c1f)),
                   ),
                   const Expanded(
                     child: Text(
@@ -432,15 +434,15 @@ class _TerminologyPageState extends State<TerminologyPage> {
       margin: const EdgeInsets.only(bottom: 10),
       decoration: BoxDecoration(
         color: answered && right
-            ? const Color(0xff153e2b)
+            ? const Color(0xffe1efdc)
             : answered && picked
-            ? const Color(0xff442721)
+            ? const Color(0xfff8e3dc)
             : _surface,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(
           color: answered && (right || picked)
               ? color
-              : const Color(0xff354034),
+              : const Color(0xffe8e8da),
           width: 1.5,
         ),
       ),
@@ -474,7 +476,7 @@ class _TerminologyPageState extends State<TerminologyPage> {
                     style: TextStyle(
                       color: answered && (right || picked)
                           ? color
-                          : Colors.white,
+                          : const Color(0xff282c1f),
                       fontSize: 16,
                       height: 1.3,
                       fontWeight: FontWeight.w600,
@@ -521,7 +523,7 @@ class _TerminologyPageState extends State<TerminologyPage> {
     Text(
       current.question,
       style: const TextStyle(
-        color: Colors.white,
+        color: const Color(0xff282c1f),
         fontSize: 22,
         height: 1.3,
         fontWeight: FontWeight.w700,
@@ -602,7 +604,7 @@ class _TerminologyPageState extends State<TerminologyPage> {
       child: Container(
         padding: const EdgeInsets.all(24),
         decoration: const BoxDecoration(
-          color: Color(0xff243d25),
+          color: Color(0xffe1efdc),
           shape: BoxShape.circle,
         ),
         child: const Icon(Icons.task_alt_rounded, color: _green, size: 58),
@@ -657,9 +659,9 @@ class _TerminologyPageState extends State<TerminologyPage> {
     },
     child: Scaffold(
       backgroundColor: _bg,
-      appBar: AppBar(
+      appBar: widget.embedded && session.isEmpty ? null : AppBar(
         backgroundColor: _bg,
-        foregroundColor: Colors.white,
+        foregroundColor: const Color(0xff282c1f),
         scrolledUnderElevation: 0,
         leading: IconButton(
           tooltip: 'Назад',

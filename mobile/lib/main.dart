@@ -13,10 +13,10 @@ external JSString? readValue(JSString key);
 external void writeValue(JSString key, JSString value);
 
 const key = 'terminal-course-v1';
-const lime = Color(0xffded0ff),
-    ink = Color(0xff241b42),
-    paper = Color(0xfff6f5ff);
-const graphite = Colors.white, raised = Color(0xffeee8ff), lilac = Color(0xff5639ac), soft = Color(0xff605874);
+const lime = Color(0xffedc6a8),
+    ink = Color(0xff282c1f),
+    paper = Color(0xfff4f0e5);
+const graphite = Colors.white, raised = Color(0xffe8ead9), lilac = Color(0xff435333), soft = Color(0xff60634f);
 const mods = [
   'Знакомство с 1С',
   'Устройство базы',
@@ -531,6 +531,8 @@ class _CourseState extends State<Course> {
     }
   }
 
+  Widget termsHome() => TerminologyPage(progress: st, onSave: save, embedded: true);
+
   Widget pathHome() => LearningPath(completed: pathDone, onComplete: completePathStep);
 
   Widget stats() => list([
@@ -539,23 +541,24 @@ class _CourseState extends State<Course> {
     Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: const Color(0xffebe3ff), borderRadius: BorderRadius.circular(26)),
+        color: const Color(0xffe4e8d4), borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: const Color(0xffd3d9bf))),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         const Text('Шаги курса', style: TextStyle(fontWeight: FontWeight.w700)),
         gap(7),
         Text('$pathDone / $pathLength', style: const TextStyle(
-          fontSize: 38, fontWeight: FontWeight.w800, color: Color(0xff49308d))),
+          fontSize: 38, fontWeight: FontWeight.w800, color: Color(0xff334127))),
         gap(12),
         ClipRRect(borderRadius: BorderRadius.circular(8), child: LinearProgressIndicator(
           value: pathDone / pathLength, minHeight: 8,
-          backgroundColor: Colors.white, color: const Color(0xff6946cc))),
+          backgroundColor: Colors.white, color: const Color(0xff596c41))),
       ]),
     ),
     gap(14),
     tile(Icons.flag_outlined, 'Практические работы', () => setState(() => tab = 0),
       sub: '${pathDone ~/ 5} из ${pathChapters.length} завершено'),
-    tile(Icons.extension_outlined, 'Верные ответы в играх', () => setState(() => tab = 1),
-      sub: "${st['good'] ?? 0} из ${st['total'] ?? 0}"),
+    tile(Icons.style_outlined, 'Термины', () => setState(() => tab = 1),
+      sub: '${(st[\'termsV2\'] as Map?)?.values.where((r) => r is Map && r[\'correct\'] == true).length ?? 0} отвечено верно из 84'),
     if (st.containsKey('at') || completed > 0)
       tile(Icons.history, 'Предыдущий курс',
         () => setState(() { module = 0; screen = 'catalog'; }),
@@ -569,7 +572,7 @@ class _CourseState extends State<Course> {
         if (!p) back();
       },
       child: Scaffold(
-        appBar: AppBar(
+        appBar: screen == 'home' && tab == 1 ? null : AppBar(
           backgroundColor: paper,
           scrolledUnderElevation: 0,
           leading: screen == 'home'
@@ -594,7 +597,7 @@ class _CourseState extends State<Course> {
                     'catalog' => catalog(),
                     'round' => gameRound(),
                     'board' => RouteBoard(memory: st, persist: save),
-                    _ => [pathHome, gameHome, stats][tab](),
+                    _ => [pathHome, termsHome, stats][tab](),
                   },
                 ),
               ),
@@ -603,13 +606,13 @@ class _CourseState extends State<Course> {
         ),
         bottomNavigationBar: screen != 'home' ? null : NavigationBar(
           height: 68,
-          backgroundColor: Colors.white,
-          indicatorColor: const Color(0xffe8deff),
+          backgroundColor: const Color(0xfffffdf6),
+          indicatorColor: const Color(0xffdbe3c7),
           selectedIndex: tab,
           onDestinationSelected: (index) => setState(() => tab = index),
           destinations: const [
             NavigationDestination(icon: Icon(Icons.route_outlined), label: 'Путь'),
-            NavigationDestination(icon: Icon(Icons.extension_outlined), label: 'Игры'),
+            NavigationDestination(icon: Icon(Icons.style_outlined), label: 'Термины'),
             NavigationDestination(icon: Icon(Icons.bar_chart_rounded), label: 'Прогресс'),
           ],
         ),

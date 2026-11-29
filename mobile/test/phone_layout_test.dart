@@ -20,9 +20,9 @@ void main() {
       expect(bar.height, lessThan(100));
       expect(bar.bottom, size.height);
       expect(tester.getRect(find.text('Начать урок')).bottom, lessThan(bar.top));
-      await tester.tap(find.text('Игры'));
+      await tester.tap(find.text('Термины'));
       await tester.pumpAndSettle();
-      expect(find.text('Игровая мастерская').hitTestable(), findsOneWidget);
+      expect(find.text('Термины 1С').hitTestable(), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   }
@@ -83,12 +83,12 @@ void main() {
     await tester.pumpWidget(MaterialApp(home: course.Course({
       'lessons': [{'title': 'Зачем заводу 1С'}],
     }, {})));
-    await tester.tap(find.text('Игры'));
+    await tester.tap(find.text('Термины'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Терминология'));
+
     
     await tester.pumpAndSettle();
-    expect(find.text('Слова становятся понятнее'), findsOneWidget);
+    expect(find.text('Термины 1С'), findsOneWidget);
     expect(find.text('Тренировка 1'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });

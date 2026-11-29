@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'path_data.dart';
 
-const _bg = Color(0xfff6f5ff);
-const _panel = Color(0xffffffff);
-const _line = Color(0xffddd8ef);
-const _mint = Color(0xff5336ae);
-const _white = Color(0xff241b42);
-const _muted = Color(0xff625979);
+const _bg = Color(0xfff4f0e5);
+const _panel = Color(0xfffffdf6);
+const _line = Color(0xffd9d6c4);
+const _mint = Color(0xffa43d13);
+const _white = Color(0xff282c1f);
+const _muted = Color(0xff59604a);
 const _gold = Color(0xff995018);
 
 class LearningPath extends StatefulWidget {
@@ -70,12 +70,15 @@ class _LearningPathState extends State<LearningPath> {
     final active = index == current && !done;
     final picked = selected == index;
     final boss = step(index)['boss'] == true;
-    final fill = done ? const Color(0xffd9f4e8) : active ? _mint : _panel;
-    final foreground = done ? const Color(0xff16654d) : active ? Colors.white : _white;
+    final fill = done ? const Color(0xffdbe3c7) : active ? _mint : _panel;
+    final foreground = done ? const Color(0xff344624) : active ? Colors.white : _white;
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 7),
-      child: SizedBox(width: 210, child: Material(
-        color: fill, clipBehavior: Clip.antiAlias,
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: SizedBox(width: 218, height: 72, child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        decoration: BoxDecoration(color: fill, borderRadius: BorderRadius.circular(22)),
+        child: Material(
+        color: Colors.transparent, clipBehavior: Clip.antiAlias,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22),
           side: BorderSide(color: picked ? _mint : _line)),
         child: Semantics(selected: picked, label: status(index), child: ListTile(
@@ -83,11 +86,11 @@ class _LearningPathState extends State<LearningPath> {
           leading: Icon(done ? Icons.check_rounded : boss ? Icons.flag_outlined :
             active ? Icons.play_arrow_rounded : Icons.lock_outline, color: foreground),
           title: Text(step(index)['title'], style: TextStyle(
-            color: foreground, fontWeight: FontWeight.w800)),
+            color: foreground, fontWeight: FontWeight.w800), maxLines: 2, overflow: TextOverflow.ellipsis),
           subtitle: Text(boss ? 'Практика на ПК' : 'Шаг ${index + 1}',
             style: TextStyle(color: foreground)),
         )),
-      )),
+      ))),
     );
   }
 
@@ -97,7 +100,7 @@ class _LearningPathState extends State<LearningPath> {
     final locked = selected > current;
     final boss = step(selected)['boss'] == true;
     return ColoredBox(color: _bg, child: Column(children: [
-      Expanded(child: ListView(padding: const EdgeInsets.fromLTRB(18, 8, 18, 12), children: [
+      Expanded(child: ListView(key: ValueKey(chapter), padding: const EdgeInsets.fromLTRB(18, 8, 18, 12), children: [
         Row(children: [
           Expanded(child: TextButton.icon(onPressed: chapters, icon: const Icon(Icons.layers_outlined, size: 17),
             label: Text('Глава ${chapter + 1} из ${pathChapters.length}'), style: TextButton.styleFrom(alignment: Alignment.centerLeft, foregroundColor: _mint))),
@@ -116,12 +119,26 @@ class _LearningPathState extends State<LearningPath> {
               child: Text(pathChapters[group]['title'], style: const TextStyle(
                 color: _white, fontSize: 23, fontWeight: FontWeight.w800))),
           for (var n = 0; n < 5; n++)
-            Align(alignment: Alignment(const [0.0, -.85, -.35, .85, .3][n], 0),
+            Align(alignment: Alignment(const [-.62, 0.0, .62, 0.0, -.62][n], 0),
               child: _node(group * 5 + n)),
         ],
       ])),
-      Padding(padding: const EdgeInsets.fromLTRB(18, 4, 18, 8), child: _button(
-        locked ? 'К текущему шагу' : selected < widget.completed ? 'Повторить шаг' : boss ? 'Открыть практику' : 'Начать урок', open)),
+      Container(
+        padding: const EdgeInsets.fromLTRB(18, 8, 18, 10),
+        decoration: const BoxDecoration(
+          color: _panel, border: Border(top: BorderSide(color: _line))),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          AnimatedSwitcher(
+            duration: const Duration(milliseconds: 150),
+            child: Text(step(selected)['title'], key: ValueKey(selected),
+              maxLines: 1, overflow: TextOverflow.ellipsis,
+              style: const TextStyle(color: _muted, fontWeight: FontWeight.w700)),
+          ),
+          const SizedBox(height: 6),
+          _button(locked ? 'К текущему шагу' : selected < widget.completed
+            ? 'Повторить шаг' : boss ? 'Открыть практику' : 'Начать урок', open),
+        ]),
+      ),
     ]));
   }
 }
