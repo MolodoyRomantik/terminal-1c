@@ -235,24 +235,24 @@ class _TerminologyPageState extends State<TerminologyPage> {
     panel([
       Row(
         children: [
-          const Icon(Icons.auto_stories_rounded, color: _accent, size: 30),
+          const Icon(Icons.auto_stories_rounded, color: Color(0xffffb17a), size: 30),
           const SizedBox(width: 12),
-          Expanded(child: body('Верно с последней попытки')),
+          Expanded(child: body('Верно с последней попытки', color: const Color(0xffe5ead6))),
           Text(
             '$learned / ${cards.length}',
-            style: const TextStyle(color: _accent, fontWeight: FontWeight.w700),
+            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
           ),
         ],
       ),
       gap(16),
       LinearProgressIndicator(
         value: cards.isEmpty ? 0 : learned / cards.length,
-        color: _accent,
-        backgroundColor: const Color(0xffe0e4d0),
+        color: const Color(0xffffb17a),
+        backgroundColor: const Color(0xff515c45),
         minHeight: 7,
         borderRadius: BorderRadius.circular(8),
       ),
-    ]),
+    ], color: const Color(0xff343f29)),
     gap(22),
     for (int n = 0; n < (cards.length / 4).ceil(); n++) ...[
       packTile(n),
