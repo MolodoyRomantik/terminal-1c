@@ -558,7 +558,7 @@ class _CourseState extends State<Course> {
     tile(Icons.flag_outlined, 'Практические работы', () => setState(() => tab = 0),
       sub: '${pathDone ~/ 5} из ${pathChapters.length} завершено'),
     tile(Icons.style_outlined, 'Термины', () => setState(() => tab = 1),
-      sub: '${(st[\'termsV2\'] as Map?)?.values.where((r) => r is Map && r[\'correct\'] == true).length ?? 0} отвечено верно из 84'),
+      sub: '${(st['termsV2'] as Map?)?.values.where((r) => r is Map && r['correct'] == true).length ?? 0} отвечено верно из 84'),
     if (st.containsKey('at') || completed > 0)
       tile(Icons.history, 'Предыдущий курс',
         () => setState(() { module = 0; screen = 'catalog'; }),
