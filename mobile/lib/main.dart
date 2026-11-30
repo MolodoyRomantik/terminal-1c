@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'terminology.dart';
+import 'terminology_data.dart';
 import 'learning_path.dart';
 import 'path_data.dart';
 
@@ -535,41 +536,83 @@ class _CourseState extends State<Course> {
 
   Widget pathHome() => LearningPath(completed: pathDone, onComplete: completePathStep);
 
-  Widget stats() => list([
-    title('Прогресс'),
-    gap(18),
-    Container(
-      padding: const EdgeInsets.all(22),
-      decoration: BoxDecoration(
-        color: const Color(0xff343f29), borderRadius: BorderRadius.circular(24)),
+  Widget stats() {
+    final done = pathDone;
+    final chapters = pathChapters.length;
+    final records = st['termsV2'] as Map? ?? {};
+    final learned = terminologyData.where((item) =>
+      records[item['id']] is Map && records[item['id']]['correct'] == true).length;
+    final chapterIndex = min(done ~/ 5, chapters - 1);
+    final nextStep = pathChapters[chapterIndex]['steps'][done % 5]['title'] as String;
+    return list([
+      const Text('Мой прогресс', style: TextStyle(fontSize: 34, height: 1.1,
+        color: ink, letterSpacing: -1.5, fontWeight: FontWeight.w800)),
+      gap(18),
+      Container(
+        decoration: BoxDecoration(color: const Color(0xff344332), borderRadius: BorderRadius.circular(24)),
+        padding: const EdgeInsets.all(21),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          const Text('Пройдено шагов', style: TextStyle(color: Color(0xffedf0df), fontSize: 15)),
+          gap(5),
+          Text.rich(TextSpan(children: [
+            TextSpan(text: '$done', style: const TextStyle(fontSize: 54, fontWeight: FontWeight.w700, letterSpacing: -3)),
+            TextSpan(text: ' / $pathLength', style: const TextStyle(fontSize: 26, color: Color(0xffc0cbb1))),
+          ]), style: const TextStyle(color: Colors.white, height: 1.1)),
+          gap(24),
+          ExcludeSemantics(child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+            for (int c = 0; c < chapters; c++)
+              Expanded(child: Padding(padding: EdgeInsets.only(right: c == chapters - 1 ? 0 : 3),
+                child: Column(children: [
+                  for (int row = 4; row >= 0; row--)
+                    Container(height: 7, margin: const EdgeInsets.only(top: 3),
+                      decoration: BoxDecoration(borderRadius: BorderRadius.circular(2),
+                        color: c * 5 + row < done ? const Color(0xffd9e9ab)
+                          : c * 5 + row == done ? const Color(0xffff985f) : const Color(0xff586653))),
+                ]))),
+          ])),
+          gap(9),
+          Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+            const Text('Глава 1', style: TextStyle(color: Color(0xffdce4ce), fontSize: 12)),
+            Text('Глава $chapters', style: const TextStyle(color: Color(0xffdce4ce), fontSize: 12)),
+          ]),
+        ]),
+      ),
+      gap(22),
+      const Text('Результаты', style: TextStyle(color: ink, fontSize: 21, fontWeight: FontWeight.w700, letterSpacing: -.5)),
+      gap(10),
+      Material(color: const Color(0xfffffdf7), borderRadius: BorderRadius.circular(18),
+        clipBehavior: Clip.antiAlias, child: Column(children: [
+          _resultRow(icon: Icons.flag_outlined, name: 'Практические работы',
+            count: '${done ~/ 5} / $chapters', hint: 'В конце каждой главы', onTap: () => setState(() => tab = 0)),
+          const Divider(height: 1, indent: 64, color: Color(0xffe2e1d4)),
+          _resultRow(icon: Icons.layers_outlined, name: 'Термины', count: '$learned / ${terminologyData.length}',
+            hint: 'Верно с последней попытки', onTap: () => setState(() => tab = 1)),
+        ])),
+      gap(18),
+      ListTile(contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+        leading: const Icon(Icons.turn_right_rounded, color: Color(0xff9c421c)),
+        title: Text(done == pathLength ? 'Повторить уроки' : nextStep, style: const TextStyle(fontWeight: FontWeight.w700)),
+        subtitle: Text(done == pathLength ? 'Курс пройден' : 'Следующий шаг · глава ${chapterIndex + 1}'),
+        trailing: const Icon(Icons.arrow_forward_rounded), onTap: () => setState(() => tab = 0)),
+      if (st.containsKey('at') || completed > 0)
+        tile(Icons.history, 'Предыдущий курс', () => setState(() { module = 0; screen = 'catalog'; }),
+          sub: 'Сохранённые уроки · $completed из 60'),
+    ]);
+  }
+
+  Widget _resultRow({required IconData icon, required String name, required String count,
+    required String hint, required VoidCallback onTap}) => InkWell(onTap: onTap,
+    child: Padding(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
       child: Row(children: [
+        CircleAvatar(backgroundColor: raised, foregroundColor: lilac, child: Icon(icon, size: 20)),
+        const SizedBox(width: 10),
         Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('Шаги курса', style: TextStyle(
-            color: Color(0xffe5ead6), fontWeight: FontWeight.w600)),
-          gap(8),
-          Text('$pathDone / $pathLength', style: const TextStyle(
-            fontSize: 35, color: Colors.white, height: 1, fontWeight: FontWeight.w800)),
+          Text(name, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: ink)),
+          Text(hint, style: const TextStyle(fontSize: 12, color: soft)),
         ])),
-        const SizedBox(width: 14),
-        SizedBox.square(dimension: 74, child: Stack(alignment: Alignment.center, children: [
-          Positioned.fill(child: CircularProgressIndicator(
-            value: pathDone / pathLength, strokeWidth: 6,
-            backgroundColor: const Color(0xff515c45), color: const Color(0xffffb17a))),
-          Text('${(pathDone * 100 / pathLength).round()}%', style: const TextStyle(
-            color: Colors.white, fontWeight: FontWeight.w800)),
-        ])),
-      ]),
-    ),
-    gap(14),
-    tile(Icons.flag_outlined, 'Практические работы', () => setState(() => tab = 0),
-      sub: '${pathDone ~/ 5} из ${pathChapters.length} завершено'),
-    tile(Icons.style_outlined, 'Термины', () => setState(() => tab = 1),
-      sub: '${(st['termsV2'] as Map?)?.values.where((r) => r is Map && r['correct'] == true).length ?? 0} отвечено верно из 84'),
-    if (st.containsKey('at') || completed > 0)
-      tile(Icons.history, 'Предыдущий курс',
-        () => setState(() { module = 0; screen = 'catalog'; }),
-        sub: 'Сохранённые уроки · $completed из 60'),
-  ]);
+        const SizedBox(width: 6),
+        Text(count, style: const TextStyle(fontWeight: FontWeight.w700, color: lilac)),
+      ])));
   @override
   Widget build(BuildContext context) {
     return PopScope(
@@ -578,7 +621,7 @@ class _CourseState extends State<Course> {
         if (!p) back();
       },
       child: Scaffold(
-        appBar: screen == 'home' && tab == 1 ? null : AppBar(
+        appBar: screen == 'home' ? null : AppBar(
           backgroundColor: paper,
           scrolledUnderElevation: 0,
           leading: screen == 'home'
@@ -595,7 +638,7 @@ class _CourseState extends State<Course> {
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 620),
               child: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 170),
+                duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 200),
                 child: KeyedSubtree(
                   key: ValueKey('$screen-$tab-$stage-$i'),
                   child: switch (screen) {
@@ -610,17 +653,28 @@ class _CourseState extends State<Course> {
             ),
           ),
         ),
-        bottomNavigationBar: screen != 'home' ? null : NavigationBar(
-          height: 68,
-          backgroundColor: const Color(0xfffffdf6),
-          indicatorColor: const Color(0xffdbe3c7),
-          selectedIndex: tab,
-          onDestinationSelected: (index) => setState(() => tab = index),
-          destinations: const [
-            NavigationDestination(icon: Icon(Icons.route_outlined), label: 'Путь'),
-            NavigationDestination(icon: Icon(Icons.style_outlined), label: 'Термины'),
-            NavigationDestination(icon: Icon(Icons.bar_chart_rounded), label: 'Прогресс'),
-          ],
+        bottomNavigationBar: screen != 'home' ? null : DecoratedBox(
+          decoration: const BoxDecoration(color: Color(0xfffffdf6),
+            border: Border(top: BorderSide(color: Color(0xffd9dbca)))),
+          child: SafeArea(top: false, child: Center(heightFactor: 1, child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 620),
+            child: NavigationBarTheme(data: NavigationBarThemeData(
+              labelTextStyle: WidgetStateProperty.resolveWith((states) => TextStyle(
+                fontSize: 12, fontWeight: states.contains(WidgetState.selected) ? FontWeight.w800 : FontWeight.w500,
+                color: states.contains(WidgetState.selected) ? ink : soft)),
+              iconTheme: WidgetStateProperty.resolveWith((states) => IconThemeData(
+                size: 21, color: states.contains(WidgetState.selected) ? Colors.white : soft))),
+              child: MediaQuery.removePadding(context: context, removeBottom: true, child: NavigationBar(
+                height: 66, elevation: 0, backgroundColor: Colors.transparent,
+                indicatorColor: const Color(0xff47563c),
+                selectedIndex: tab, onDestinationSelected: (index) => setState(() => tab = index),
+                destinations: const [
+                  NavigationDestination(icon: Icon(Icons.route_outlined), selectedIcon: Icon(Icons.route), label: 'Путь'),
+                  NavigationDestination(icon: Icon(Icons.layers_outlined), selectedIcon: Icon(Icons.layers), label: 'Термины'),
+                  NavigationDestination(icon: Icon(Icons.bar_chart_rounded), label: 'Прогресс'),
+                ],
+              ))),
+          ))),
         ),
       ),
     );

@@ -205,7 +205,7 @@ class _TerminologyPageState extends State<TerminologyPage> {
     text,
     style: const TextStyle(
       color: const Color(0xff282c1f),
-      fontSize: 28,
+      fontSize: 34,
       height: 1.12,
       fontWeight: FontWeight.w800,
       letterSpacing: -.7,
@@ -224,109 +224,69 @@ class _TerminologyPageState extends State<TerminologyPage> {
       children: children,
     ),
   );
-  List<Widget> library() => [
-    heading('Термины 1С'),
-    gap(10),
-    body(
-      'Четыре вопроса за тренировку. После каждого ответа — разбор со снимком 1С.',
-      color: _muted,
-    ),
-    gap(22),
-    panel([
-      Row(
-        children: [
-          const Icon(Icons.auto_stories_rounded, color: Color(0xffffb17a), size: 30),
-          const SizedBox(width: 12),
-          Expanded(child: body('Верно с последней попытки', color: const Color(0xffe5ead6))),
-          Text(
-            '$learned / ${cards.length}',
-            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
-          ),
-        ],
-      ),
-      gap(16),
-      LinearProgressIndicator(
-        value: cards.isEmpty ? 0 : learned / cards.length,
-        color: const Color(0xffffb17a),
-        backgroundColor: const Color(0xff515c45),
-        minHeight: 7,
-        borderRadius: BorderRadius.circular(8),
-      ),
-    ], color: const Color(0xff343f29)),
-    gap(22),
-    for (int n = 0; n < (cards.length / 4).ceil(); n++) ...[
-      packTile(n),
-      gap(10),
-    ],
-  ];
-  Widget packTile(int n) {
+  List<Widget> library() {
+    final pending = cards.indexWhere((c) => (records[c.id] as Map?)?['correct'] != true);
+    final n = pending < 0 ? 0 : pending ~/ 4;
     final items = cards.skip(n * 4).take(4).toList();
-    final done = items
-        .where((c) => (records[c.id] as Map?)?['correct'] == true)
-        .length;
-    return Material(
-      color: _surface,
-      borderRadius: BorderRadius.circular(22),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(22),
-        onTap: () => start(items, packIndex: n),
-        child: Padding(
-          padding: const EdgeInsets.all(18),
-          child: Row(
-            children: [
-              Container(
-                width: 42,
-                height: 42,
-                decoration: BoxDecoration(
-                  color: done == items.length
-                      ? _accent
-                      : const Color(0xffe6ebd7),
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Icon(
-                  done == items.length ? Icons.check : Icons.play_arrow_rounded,
-                  color: done == items.length ? _bg : _accent,
-                ),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Тренировка ${n + 1}',
-                      style: const TextStyle(
-                        color: const Color(0xff282c1f),
-                        fontWeight: FontWeight.w700,
-                        fontSize: 17,
-                      ),
-                    ),
-                    gap(5),
-                    Text(
-                      items.map((c) => c.term).join(' · '),
-                      style: const TextStyle(
-                        color: _muted,
-                        fontSize: 13,
-                        height: 1.4,
-                      ),
-                    ),
-                    gap(6),
-                    Text(
-                      '4 вопроса  ·  $done / ${items.length}',
-                      style: const TextStyle(color: _accent, fontSize: 12),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              const Icon(Icons.chevron_right, color: _muted),
-            ],
+    return [
+      heading('Термины'),
+      gap(18),
+      Container(
+        padding: const EdgeInsets.all(22),
+        decoration: BoxDecoration(color: const Color(0xff39472d), borderRadius: BorderRadius.circular(20)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Row(children: [
+            const Icon(Icons.collections_bookmark_outlined, size: 18, color: Color(0xffe5e9ce)),
+            const SizedBox(width: 8),
+            Expanded(child: Text('Тренировка ${n + 1}', style: const TextStyle(color: Color(0xffe5e9ce), fontWeight: FontWeight.w600))),
+            Text('${items.length} вопроса', style: const TextStyle(color: Color(0xffe5e9ce))),
+          ]),
+          gap(22),
+          Text(items.first.term, style: const TextStyle(color: Colors.white, fontFamily: 'Georgia', fontFamilyFallback: ['serif'], fontSize: 34, height: 1.1)),
+          gap(8),
+          Text(items.skip(1).map((c) => c.term).join('  ·  '), style: const TextStyle(color: Color(0xffe5e9ce), height: 1.45)),
+          gap(22),
+          FilledButton.icon(
+            onPressed: () => start(items, packIndex: n),
+            style: FilledButton.styleFrom(backgroundColor: const Color(0xffffbc82), foregroundColor: const Color(0xff392410), minimumSize: const Size(0, 48)),
+            icon: const Icon(Icons.play_arrow_rounded), label: const Text('Начать тренировку'),
           ),
-        ),
+        ]),
       ),
-    );
+      gap(24),
+      Row(children: [
+        const Expanded(child: Text('Все тренировки', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w700))),
+        Text('$learned / ${cards.length}', semanticsLabel: 'Верно с последней попытки $learned из ${cards.length}', style: const TextStyle(color: _muted)),
+      ]),
+      gap(10),
+      LinearProgressIndicator(value: learned / cards.length, minHeight: 4, color: _green, backgroundColor: const Color(0xffdadcca)),
+      gap(10),
+      for (int n = 0; n < (cards.length / 4).ceil(); n++) packTile(n),
+    ];
   }
 
+  Widget packTile(int n) {
+    final items = cards.skip(n * 4).take(4).toList();
+    final done = items.where((c) => (records[c.id] as Map?)?['correct'] == true).length;
+    return Material(color: Colors.transparent, child: InkWell(
+      onTap: () => start(items, packIndex: n),
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 16),
+        decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Color(0xffd7d8c8)))),
+        child: Row(children: [
+          SizedBox(width: 42, child: Text((n + 1).toString().padLeft(2, '0'), style: const TextStyle(fontSize: 23, fontFamily: 'Georgia', color: _muted))),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(items.first.term, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: Color(0xff282c1f))),
+            gap(4),
+            Text(items.skip(1).map((c) => c.term).join(' · '), style: const TextStyle(fontSize: 13, height: 1.4, color: _muted)),
+          ])),
+          const SizedBox(width: 10),
+          if (done > 0) Text('$done/${items.length}', style: const TextStyle(color: _green)),
+          Icon(done == items.length ? Icons.check_rounded : Icons.chevron_right_rounded, color: _muted),
+        ]),
+      ),
+    ));
+  }
   void zoom(TermCard card) {
     showDialog<void>(
       context: context,
@@ -512,7 +472,7 @@ class _TerminologyPageState extends State<TerminologyPage> {
             margin: const EdgeInsets.only(right: 5),
             height: 5,
             decoration: BoxDecoration(
-              color: n <= index ? _accent : _surface,
+              color: n < index ? _green : n == index ? _accent : const Color(0xffd7d8c8),
               borderRadius: BorderRadius.circular(8),
             ),
           ),
@@ -587,7 +547,7 @@ class _TerminologyPageState extends State<TerminologyPage> {
               body(current.hint),
               gap(16),
               const Text(
-                'Представь на заводе',
+                'Как запомнить',
                 style: TextStyle(color: _accent, fontWeight: FontWeight.w700),
               ),
               gap(6),
