@@ -47,7 +47,12 @@ void main() {
     final scroll = find.descendant(of: find.byType(ListView), matching: find.byType(Scrollable)).first;
     final unchecked = find.byWidgetPredicate((w) => w is CheckboxListTile && w.value == false);
     for (int i = 0; i < 20 && tester.widget<FilledButton>(finish).onPressed == null; i++) {
-      await tester.scrollUntilVisible(unchecked.first, 140, scrollable: scroll);
+      for (int j = 0; unchecked.evaluate().isEmpty && j < 30; j++) {
+        await tester.drag(scroll, const Offset(0, -140));
+        await tester.pumpAndSettle();
+      }
+      await tester.ensureVisible(unchecked.first);
+      await tester.pumpAndSettle();
       await tester.tap(unchecked.first);
       await tester.pumpAndSettle();
     }
