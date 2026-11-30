@@ -205,7 +205,7 @@ class _PathLessonState extends State<_PathLesson> {
                     padding: const EdgeInsets.fromLTRB(20, 10, 20, 10),
                     child: SizedBox(
                       width: double.infinity,
-                      child: FilledButton.icon(
+                      child: FilledButton(
                         onPressed: ready
                             ? () => Navigator.pop(context, !widget.done)
                             : null,
@@ -214,14 +214,8 @@ class _PathLessonState extends State<_PathLesson> {
                           foregroundColor: Colors.white,
                           minimumSize: const Size(0, 50),
                         ),
-                        icon: Icon(
-                          widget.done
-                              ? Icons.keyboard_return_rounded
-                              : Icons.check_rounded,
-                          size: 20,
-                        ),
-                        label: Text(
-                          widget.done ? 'Вернуться к пути' : 'Завершить урок',
+                        child: Text(
+                          widget.done ? 'Вернуться на карту' : 'Завершить шаг',
                           style: const TextStyle(fontWeight: FontWeight.w700),
                         ),
                       ),

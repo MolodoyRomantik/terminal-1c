@@ -43,7 +43,7 @@ void main() {
       );
       
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Тренировка 1'));
+      await tester.tap(find.text('Начать тренировку'));
       await tester.pumpAndSettle();
       expect(find.text('Вопрос 1 из 4'), findsOneWidget);
       final terms = terminologyData;

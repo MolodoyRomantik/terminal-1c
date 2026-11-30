@@ -229,7 +229,7 @@ class _TerminologyPageState extends State<TerminologyPage> {
     final n = pending < 0 ? 0 : pending ~/ 4;
     final items = cards.skip(n * 4).take(4).toList();
     return [
-      heading('Термины'),
+      heading('Термины 1С'),
       gap(18),
       Container(
         padding: const EdgeInsets.all(22),
