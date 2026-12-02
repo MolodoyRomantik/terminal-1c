@@ -1,4 +1,4 @@
-import 'package:terminal_course/terminology_data.dart';
+import 'package:terminal_course/term_topics.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -7,10 +7,16 @@ import 'package:terminal_course/terminology.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   test('Every term has an image and four distinct supported choices', () async {
-    final terms = terminologyData;
-    expect(terms.length, 84);
+    final terms = allTerms;
+    expect(terms.length, 104);
     final ids = terms.map((t) => t['id']).toSet();
-    expect(ids.length, 84);
+    expect(ids.length, 104);
+    final assigned = termTopics.expand((t) => t.numbers.map(termId)).toList();
+    expect(assigned.length, ids.length);
+    expect(assigned.toSet(), ids);
+    for (final t in termTopics) {
+      expect(t.numbers.length % 4, 0);
+    }
     for (final term in terms) {
       final options = term['options'] as List;
       expect(options.length, 4);
@@ -41,15 +47,21 @@ void main() {
           home: TerminologyPage(progress: state, onSave: () => saves++),
         ),
       );
-      
+
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Начать тренировку'));
+      await tester.tap(find.text('Документы'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Билет 1'));
       await tester.pumpAndSettle();
       expect(find.text('Вопрос 1 из 4'), findsOneWidget);
-      final terms = terminologyData;
+      final terms = allTerms;
       for (int n = 0; n < 4; n++) {
-        final term = terms[n];
-        final answer = n == 0 ? (term['options'] as List)[1]['text'] : term['term'];
+        final term = terms.firstWhere(
+          (e) => e['id'] == termId([1, 16, 17, 18][n]),
+        );
+        final answer = n == 0
+            ? (term['options'] as List)[1]['text']
+            : term['term'];
         final target = find.text(answer as String);
         await tester.scrollUntilVisible(target, 150);
         await tester.pumpAndSettle();
@@ -57,7 +69,10 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text(n == 0 ? 'Давай разберём' : 'Верно!'), findsOneWidget);
         if (n == 0) {
-          expect(find.text((term['options'] as List)[1]['explanation']), findsOneWidget);
+          expect(
+            find.text((term['options'] as List)[1]['explanation']),
+            findsOneWidget,
+          );
         }
         expect(tester.takeException(), isNull);
         expect(saves, n + 1);

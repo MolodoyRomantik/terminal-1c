@@ -1,4 +1,4 @@
-import 'terminology_data.dart';
+import 'term_topics.dart';
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -19,7 +19,14 @@ class TermOption {
 }
 
 class TermCard {
-  final String id, term, question, definition, association, image, hint, screenTitle;
+  final String id,
+      term,
+      question,
+      definition,
+      association,
+      image,
+      hint,
+      screenTitle;
   final int lesson;
   final List<TermOption> options;
   TermCard(Map<String, dynamic> json)
@@ -62,6 +69,25 @@ class _TerminologyPageState extends State<TerminologyPage> {
   bool loading = true, finished = false;
   int index = 0, correct = 0;
   int? pack;
+  TermTopic? topic;
+  List<TermCard> topicCards(TermTopic t) {
+    final byId = {for (final c in cards) c.id: c};
+    return [for (final n in t.numbers) byId[termId(n)]!];
+  }
+
+  bool known(TermCard c) => (records[c.id] as Map?)?['correct'] == true;
+  void choose(TermTopic? t) {
+    setState(() {
+      topic = t;
+      session = [];
+      finished = false;
+      selected = null;
+      pack = null;
+    });
+    top();
+  }
+
+  void back() => session.isNotEmpty ? home() : choose(null);
   TermCard get current => session[index];
   Map get records => widget.progress.putIfAbsent('termsV2', () => {});
   int get learned => cards
@@ -80,7 +106,7 @@ class _TerminologyPageState extends State<TerminologyPage> {
       error = null;
     });
     try {
-      final raw = terminologyData;
+      final raw = allTerms;
       final loaded = raw
           .map((item) => TermCard(Map<String, dynamic>.from(item)))
           .toList();
@@ -224,69 +250,204 @@ class _TerminologyPageState extends State<TerminologyPage> {
       children: children,
     ),
   );
+  static const glyphs = [
+    Icons.desktop_windows_outlined,
+    Icons.folder_copy_outlined,
+    Icons.receipt_long_outlined,
+    Icons.code_rounded,
+    Icons.bug_report_outlined,
+    Icons.layers_outlined,
+    Icons.table_chart_outlined,
+    Icons.sync_alt_rounded,
+    Icons.fact_check_outlined,
+  ];
   List<Widget> library() {
-    final pending = cards.indexWhere((c) => (records[c.id] as Map?)?['correct'] != true);
-    final n = pending < 0 ? 0 : pending ~/ 4;
-    final items = cards.skip(n * 4).take(4).toList();
-    return [
-      heading('Термины 1С'),
-      gap(18),
-      Container(
-        padding: const EdgeInsets.all(22),
-        decoration: BoxDecoration(color: const Color(0xff39472d), borderRadius: BorderRadius.circular(20)),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [
-            const Icon(Icons.collections_bookmark_outlined, size: 18, color: Color(0xffe5e9ce)),
-            const SizedBox(width: 8),
-            Expanded(child: Text('Тренировка ${n + 1}', style: const TextStyle(color: Color(0xffe5e9ce), fontWeight: FontWeight.w600))),
-            Text('${items.length} вопроса', style: const TextStyle(color: Color(0xffe5e9ce))),
-          ]),
-          gap(22),
-          Text(items.first.term, style: const TextStyle(color: Colors.white, fontFamily: 'Georgia', fontFamilyFallback: ['serif'], fontSize: 34, height: 1.1)),
-          gap(8),
-          Text(items.skip(1).map((c) => c.term).join('  ·  '), style: const TextStyle(color: Color(0xffe5e9ce), height: 1.45)),
-          gap(22),
-          FilledButton.icon(
-            onPressed: () => start(items, packIndex: n),
-            style: FilledButton.styleFrom(backgroundColor: const Color(0xffffbc82), foregroundColor: const Color(0xff392410), minimumSize: const Size(0, 48)),
-            icon: const Icon(Icons.play_arrow_rounded), label: const Text('Начать тренировку'),
+    final t = topic;
+    if (t != null) {
+      final items = topicCards(t);
+      final errors = items
+          .where((c) => (records[c.id] as Map?)?['correct'] == false)
+          .toList();
+      return [
+        heading(t.title),
+        gap(6),
+        body(t.subtitle, color: _muted),
+        gap(18),
+        for (int i = 0; i < items.length; i += 4)
+          ticket(items.sublist(i, min(i + 4, items.length)), i ~/ 4),
+        if (errors.isNotEmpty)
+          button(
+            'Повторить ошибки · ${errors.length}',
+            () => start(errors),
+            secondary: true,
           ),
-        ]),
+      ];
+    }
+    return [
+      gap(12),
+      heading('Термины 1С'),
+      gap(6),
+      body('Выбери тему и реши билет из четырёх вопросов.', color: _muted),
+      gap(20),
+      Container(
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: const Color(0xff364432),
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Row(
+          children: [
+            SizedBox(
+              width: 62,
+              height: 62,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  SizedBox.expand(
+                    child: CircularProgressIndicator(
+                      value: learned / cards.length,
+                      strokeWidth: 5,
+                      color: const Color(0xffffaa70),
+                      backgroundColor: const Color(0xff64705e),
+                    ),
+                  ),
+                  const Icon(Icons.bookmark_outline, color: Colors.white),
+                ],
+              ),
+            ),
+            const SizedBox(width: 18),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '$learned из ${cards.length}',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 26,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const Text(
+                    'терминов с верным ответом',
+                    style: TextStyle(color: Color(0xffe6eadb)),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
       gap(24),
-      Row(children: [
-        const Expanded(child: Text('Все тренировки', style: TextStyle(fontSize: 21, fontWeight: FontWeight.w700))),
-        Text('$learned / ${cards.length}', semanticsLabel: 'Верно с последней попытки $learned из ${cards.length}', style: const TextStyle(color: _muted)),
-      ]),
-      gap(10),
-      LinearProgressIndicator(value: learned / cards.length, minHeight: 4, color: _green, backgroundColor: const Color(0xffdadcca)),
-      gap(10),
-      for (int n = 0; n < (cards.length / 4).ceil(); n++) packTile(n),
+      const Text(
+        'Тематические билеты',
+        style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+      ),
+      gap(12),
+      for (final (i, t) in termTopics.indexed)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: Material(
+            color: _surface,
+            borderRadius: BorderRadius.circular(18),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: () => choose(t),
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 48,
+                      height: 52,
+                      decoration: BoxDecoration(
+                        color: i.isEven
+                            ? const Color(0xffe3e7d5)
+                            : const Color(0xfffae4ce),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Icon(
+                        glyphs[i],
+                        color: i.isEven ? _green : _accent,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            t.title,
+                            style: const TextStyle(
+                              fontSize: 17,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          gap(3),
+                          Text(
+                            'Билетов: ${t.numbers.length ~/ 4}   ·   Освоено: ${topicCards(t).where(known).length}/${t.numbers.length}',
+                            style: const TextStyle(color: _muted, fontSize: 13),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Icon(Icons.chevron_right, color: _muted),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
     ];
   }
 
-  Widget packTile(int n) {
-    final items = cards.skip(n * 4).take(4).toList();
-    final done = items.where((c) => (records[c.id] as Map?)?['correct'] == true).length;
-    return Material(color: Colors.transparent, child: InkWell(
-      onTap: () => start(items, packIndex: n),
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 16),
-        decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Color(0xffd7d8c8)))),
-        child: Row(children: [
-          SizedBox(width: 42, child: Text((n + 1).toString().padLeft(2, '0'), style: const TextStyle(fontSize: 23, fontFamily: 'Georgia', color: _muted))),
-          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(items.first.term, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: Color(0xff282c1f))),
-            gap(4),
-            Text(items.skip(1).map((c) => c.term).join(' · '), style: const TextStyle(fontSize: 13, height: 1.4, color: _muted)),
-          ])),
-          const SizedBox(width: 10),
-          if (done > 0) Text('$done/${items.length}', style: const TextStyle(color: _green)),
-          Icon(done == items.length ? Icons.check_rounded : Icons.chevron_right_rounded, color: _muted),
-        ]),
+  Widget ticket(List<TermCard> items, int n) {
+    final done = items.where(known).length;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Material(
+        color: _surface,
+        borderRadius: BorderRadius.circular(18),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => start(items, packIndex: n),
+          child: Padding(
+            padding: const EdgeInsets.all(18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Билет ${n + 1}',
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 20,
+                        ),
+                      ),
+                    ),
+                    Text(
+                      '$done / ${items.length}',
+                      style: const TextStyle(color: _green),
+                    ),
+                    const SizedBox(width: 8),
+                    const Icon(Icons.chevron_right, color: _accent),
+                  ],
+                ),
+                gap(8),
+                Text(
+                  items.map((c) => c.term).join(' · '),
+                  style: const TextStyle(color: _muted, height: 1.4),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
-    ));
+    );
   }
+
   void zoom(TermCard card) {
     showDialog<void>(
       context: context,
@@ -348,21 +509,25 @@ class _TerminologyPageState extends State<TerminologyPage> {
             child: AspectRatio(
               aspectRatio: 1200 / 612,
               child: Image.asset(
-              card.image,
-              width: double.infinity,
-              fit: BoxFit.contain,
-              semanticLabel: 'Снимок 1С. ${card.screenTitle}',
-              errorBuilder: (_, _, _) => const ColoredBox(
-                color: _surface,
-                child: Center(child: Text('Изображение временно недоступно')),
+                card.image,
+                width: double.infinity,
+                fit: BoxFit.contain,
+                semanticLabel: 'Снимок 1С. ${card.screenTitle}',
+                errorBuilder: (_, _, _) => const ColoredBox(
+                  color: _surface,
+                  child: Center(child: Text('Изображение временно недоступно')),
+                ),
               ),
-            ),
             ),
           ),
         ),
       ),
       gap(7),
-      if (selected != null) Text(card.screenTitle, style: const TextStyle(color: _muted, fontSize: 14, height: 1.35)),
+      if (selected != null)
+        Text(
+          card.screenTitle,
+          style: const TextStyle(color: _muted, fontSize: 14, height: 1.35),
+        ),
       gap(5),
       const Row(
         children: [
@@ -472,7 +637,11 @@ class _TerminologyPageState extends State<TerminologyPage> {
             margin: const EdgeInsets.only(right: 5),
             height: 5,
             decoration: BoxDecoration(
-              color: n < index ? _green : n == index ? _accent : const Color(0xffd7d8c8),
+              color: n < index
+                  ? _green
+                  : n == index
+                  ? _accent
+                  : const Color(0xffd7d8c8),
               borderRadius: BorderRadius.circular(8),
             ),
           ),
@@ -599,40 +768,42 @@ class _TerminologyPageState extends State<TerminologyPage> {
       ),
       gap(10),
     ],
-    if (pack != null && (pack! + 1) * 4 < cards.length) ...[
+    if (pack != null && (pack! + 1) * 4 < topic!.numbers.length) ...[
       button(
-        'Следующие 4 вопроса',
+        'Следующий билет',
         () => start(
-          cards.skip((pack! + 1) * 4).take(4).toList(),
+          topicCards(topic!).skip((pack! + 1) * 4).take(4).toList(),
           packIndex: pack! + 1,
         ),
       ),
       gap(10),
     ],
-    button('К тренировкам', home, secondary: true),
+    button('К билетам темы', home, secondary: true),
   ];
   @override
   Widget build(BuildContext context) => PopScope(
-    canPop: session.isEmpty,
+    canPop: session.isEmpty && topic == null,
     onPopInvokedWithResult: (didPop, _) {
-      if (!didPop) home();
+      if (!didPop) back();
     },
     child: Scaffold(
       backgroundColor: _bg,
-      appBar: widget.embedded && session.isEmpty ? null : AppBar(
-        backgroundColor: _bg,
-        foregroundColor: const Color(0xff282c1f),
-        scrolledUnderElevation: 0,
-        leading: IconButton(
-          tooltip: 'Назад',
-          icon: const Icon(Icons.arrow_back),
-          onPressed: session.isNotEmpty ? home : () => Navigator.pop(context),
-        ),
-        title: const Text(
-          'Терминология',
-          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
-        ),
-      ),
+      appBar: topic == null
+          ? null
+          : AppBar(
+              backgroundColor: _bg,
+              foregroundColor: const Color(0xff282c1f),
+              scrolledUnderElevation: 0,
+              leading: IconButton(
+                tooltip: 'Назад',
+                icon: const Icon(Icons.arrow_back),
+                onPressed: back,
+              ),
+              title: Text(
+                session.isEmpty ? 'Темы' : topic!.title,
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+              ),
+            ),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -659,10 +830,13 @@ class _TerminologyPageState extends State<TerminologyPage> {
                           padding: const EdgeInsets.fromLTRB(20, 10, 20, 24),
                           children: session.isEmpty
                               ? library()
-                              : [Column(
-                                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                                  children: finished ? result() : question(),
-                                )],
+                              : [
+                                  Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: finished ? result() : question(),
+                                  ),
+                                ],
                         ),
                       ),
                       if (session.isNotEmpty && !finished && selected != null)
