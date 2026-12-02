@@ -8,9 +8,9 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   test('Every term has an image and four distinct supported choices', () async {
     final terms = allTerms;
-    expect(terms.length, 104);
+    expect(terms.length, 136);
     final ids = terms.map((t) => t['id']).toSet();
-    expect(ids.length, 104);
+    expect(ids.length, 136);
     final assigned = termTopics.expand((t) => t.numbers.map(termId)).toList();
     expect(assigned.length, ids.length);
     expect(assigned.toSet(), ids);
@@ -25,6 +25,10 @@ void main() {
       for (final option in options) {
         expect(ids.contains(option['id']), isTrue);
         expect((option['explanation'] as String).isNotEmpty, isTrue);
+      }
+      if (term['example'] != null) {
+        expect(term['english'], isNotEmpty);
+        continue;
       }
       expect(term['screenImage'], startsWith('assets/terminology/'));
       expect(term['screenSource'], startsWith('https://'));
@@ -49,6 +53,7 @@ void main() {
       );
 
       await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(find.text('Документы'), 140);
       await tester.tap(find.text('Документы'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Билет 1'));

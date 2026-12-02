@@ -1,4 +1,5 @@
 import 'terminology_data.dart';
+import 'common_vocabulary.dart';
 
 class TermTopic {
   final String title, subtitle;
@@ -6,7 +7,7 @@ class TermTopic {
   const TermTopic(this.title, this.subtitle, this.numbers);
 }
 
-const termTopics = [
+const platformTopics = [
   TermTopic('Знакомство с 1С', 'Где работают пользователи и разработчик', [
     4,
     5,
@@ -113,6 +114,32 @@ const termTopics = [
   ),
 ];
 
+final termTopics = [
+  const TermTopic(
+    'Как устроена программа',
+    'От рецепта действий до первого вызова функции',
+    [105, 106, 107, 108, 109, 110, 111, 112],
+  ),
+  ...platformTopics.take(4),
+  const TermTopic(
+    'Как хранить данные',
+    'Позиция в списке, поиск по ключу и порядок обработки',
+    [113, 114, 115, 116, 117, 118, 119, 120],
+  ),
+  ...platformTopics.skip(4).take(3),
+  const TermTopic(
+    'Как общаются программы',
+    'От правил обмена до ожидания ответа',
+    [121, 122, 123, 124, 125, 126, 127, 128],
+  ),
+  platformTopics[7],
+  const TermTopic(
+    'Командная разработка',
+    'От истории кода до проверки изменений',
+    [129, 130, 131, 132, 133, 134, 135, 136],
+  ),
+  platformTopics[8],
+];
 String termId(int n) => 'T${n.toString().padLeft(2, '0')}';
 
 // Номер иллюстрации отсылает к подлинному снимку из существующего атласа.
@@ -326,6 +353,30 @@ List<Map<String, dynamic>> _buildTerms() {
           'explanation': lookup[termId(i)]!['definition'],
         },
     ];
+  }
+  for (final (i, card) in commonVocabulary.indexed) {
+    final (name, english, question, definition, example) = card;
+    final id = termId(105 + i);
+    final first = i - i % 4;
+    lookup[id] = {
+      'id': id,
+      'term': name,
+      'question': question,
+      'definition': definition,
+      'association': example,
+      'example': example,
+      'english': english,
+      'lesson': 0,
+      'hint': definition,
+      'options': [
+        for (var j = first; j < first + 4; j++)
+          {
+            'id': termId(105 + j),
+            'text': commonVocabulary[j].$1,
+            'explanation': commonVocabulary[j].$4,
+          },
+      ],
+    };
   }
   return lookup.values.toList();
 }

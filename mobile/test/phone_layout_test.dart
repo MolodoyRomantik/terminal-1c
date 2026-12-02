@@ -25,8 +25,9 @@ void main() {
           ),
         ),
       );
-      expect(find.text('1 из 104'), findsOneWidget);
-      await tester.tap(find.text('Знакомство с 1С'));
+      expect(find.text('1 из 136'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('Как устроена программа'), 120);
+      await tester.tap(find.text('Как устроена программа'));
       await tester.pumpAndSettle();
       expect(find.text('Билет 2'), findsOneWidget);
       await tester.tap(find.text('Билет 1'));

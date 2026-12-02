@@ -27,6 +27,7 @@ class TermCard {
       image,
       hint,
       screenTitle;
+  final String? example, english;
   final int lesson;
   final List<TermOption> options;
   TermCard(Map<String, dynamic> json)
@@ -35,8 +36,10 @@ class TermCard {
       question = json['question'],
       definition = json['definition'],
       association = json['association'],
-      image = json['screenImage'],
-      screenTitle = json['screenTitle'],
+      example = json['example'],
+      english = json['english'],
+      image = json['screenImage'] ?? '',
+      screenTitle = json['screenTitle'] ?? '',
       hint = json['hint'],
       lesson = json['lesson'],
       options = (json['options'] as List)
@@ -285,9 +288,12 @@ class _TerminologyPageState extends State<TerminologyPage> {
     }
     return [
       gap(12),
-      heading('Термины 1С'),
+      heading('Словарь разработчика'),
       gap(6),
-      body('Выбери тему и реши билет из четырёх вопросов.', color: _muted),
+      body(
+        'Начни с основ или выбери знакомую тему. В каждом билете четыре вопроса.',
+        color: _muted,
+      ),
       gap(20),
       Container(
         padding: const EdgeInsets.all(20),
@@ -344,7 +350,22 @@ class _TerminologyPageState extends State<TerminologyPage> {
         style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
       ),
       gap(12),
-      for (final (i, t) in termTopics.indexed)
+      for (final (i, t) in termTopics.indexed) ...[
+        if (const {0, 4, 9}.contains(i))
+          Padding(
+            padding: const EdgeInsets.fromLTRB(2, 12, 2, 10),
+            child: Text(
+              i == 0
+                  ? '1 · Первые понятия'
+                  : i == 4
+                  ? '2 · Код и данные'
+                  : '3 · Системы и команда',
+              style: const TextStyle(
+                color: _green,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
         Padding(
           padding: const EdgeInsets.only(bottom: 10),
           child: Material(
@@ -367,7 +388,9 @@ class _TerminologyPageState extends State<TerminologyPage> {
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Icon(
-                        glyphs[i],
+                        platformTopics.contains(t)
+                            ? glyphs[platformTopics.indexOf(t)]
+                            : Icons.code_rounded,
                         color: i.isEven ? _green : _accent,
                       ),
                     ),
@@ -398,6 +421,7 @@ class _TerminologyPageState extends State<TerminologyPage> {
             ),
           ),
         ),
+      ],
     ];
   }
 
@@ -659,7 +683,17 @@ class _TerminologyPageState extends State<TerminologyPage> {
       ),
     ),
     gap(20),
-    illustration(current),
+    if (current.example == null)
+      illustration(current)
+    else
+      panel([
+        const Text(
+          'Пример',
+          style: TextStyle(color: _green, fontWeight: FontWeight.bold),
+        ),
+        gap(5),
+        body(current.example!),
+      ]),
     gap(20),
     for (int n = 0; n < choices.length; n++) optionTile(choices[n], n),
     if (selected != null) ...[
@@ -715,12 +749,17 @@ class _TerminologyPageState extends State<TerminologyPage> {
               gap(8),
               body(current.hint),
               gap(16),
-              const Text(
-                'Как запомнить',
+              Text(
+                current.english == null
+                    ? 'Как запомнить'
+                    : 'Как говорят в команде',
                 style: TextStyle(color: _accent, fontWeight: FontWeight.w700),
               ),
               gap(6),
-              body(current.association, color: _muted),
+              body(
+                current.english == null ? current.association : ' — ',
+                color: _muted,
+              ),
             ]),
           ),
         ),
