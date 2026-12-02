@@ -54,6 +54,9 @@ void main() {
 
       await tester.pumpAndSettle();
       await tester.scrollUntilVisible(find.text('Документы'), 140);
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Документы'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Документы'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Билет 1'));
