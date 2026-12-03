@@ -1,6 +1,6 @@
 import 'package:terminal_course/term_topics.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:terminal_course/terminology.dart';
 
@@ -8,9 +8,9 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   test('Every term has an image and four distinct supported choices', () async {
     final terms = allTerms;
-    expect(terms.length, 136);
+    expect(terms.length, 152);
     final ids = terms.map((t) => t['id']).toSet();
-    expect(ids.length, 136);
+    expect(ids.length, 152);
     final assigned = termTopics.expand((t) => t.numbers.map(termId)).toList();
     expect(assigned.length, ids.length);
     expect(assigned.toSet(), ids);
@@ -52,6 +52,9 @@ void main() {
         ),
       );
 
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Темы').last);
+      await tester.tap(find.text('Темы').last);
       await tester.pumpAndSettle();
       await tester.scrollUntilVisible(find.text('Документы'), 140);
       await tester.pumpAndSettle();

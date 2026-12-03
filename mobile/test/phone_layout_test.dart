@@ -25,7 +25,10 @@ void main() {
           ),
         ),
       );
-      expect(find.text('1 из 136'), findsOneWidget);
+      expect(find.text('1 из 152'), findsOneWidget);
+      await tester.ensureVisible(find.text('Темы').last);
+      await tester.tap(find.text('Темы').last);
+      await tester.pumpAndSettle();
       await tester.scrollUntilVisible(find.text('Как устроена программа'), 120);
       await tester.tap(find.text('Как устроена программа'));
       await tester.pumpAndSettle();
@@ -38,7 +41,7 @@ void main() {
       expect(find.text('Билет 1'), findsOneWidget);
       await tester.tap(find.byTooltip('Назад'));
       await tester.pumpAndSettle();
-      expect(find.text('Тематические билеты'), findsOneWidget);
+      expect(find.text('Темы'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   }

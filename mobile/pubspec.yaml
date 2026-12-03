@@ -15,3 +15,4 @@ flutter:
     - assets/course.json
     - assets/terminology.json
     - assets/terminology/
+    - assets/trainer/cover.webp
