@@ -282,17 +282,46 @@ class _TerminologyPageState extends State<TerminologyPage> {
       children: children,
     ),
   );
-  static const glyphs = [
-    Icons.desktop_windows_outlined,
-    Icons.folder_copy_outlined,
-    Icons.receipt_long_outlined,
-    Icons.code_rounded,
-    Icons.bug_report_outlined,
-    Icons.layers_outlined,
-    Icons.table_chart_outlined,
-    Icons.sync_alt_rounded,
-    Icons.fact_check_outlined,
-  ];
+  Widget topicArt(TermTopic topic) {
+    // The first term remains stable when new tickets are appended to a topic.
+    const cells = {
+      105: 0,
+      4: 1,
+      9: 2,
+      1: 3,
+      20: 4,
+      113: 5,
+      36: 6,
+      45: 7,
+      137: 9,
+      145: 10,
+      71: 11,
+      129: 12,
+      81: 13,
+    };
+    final cell = cells[topic.numbers.first] ?? 8;
+    const edge = 56.0;
+    return ExcludeSemantics(
+      child: SizedBox.square(
+        dimension: edge,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(12),
+          child: OverflowBox(
+            minWidth: 4 * edge,
+            maxWidth: 4 * edge,
+            minHeight: 4 * edge,
+            maxHeight: 4 * edge,
+            alignment: Alignment(
+              -1 + (cell % 4) * 2 / 3,
+              -1 + (cell ~/ 4) * 2 / 3,
+            ),
+            child: Image.asset('assets/trainer/topics.jpg', fit: BoxFit.fill),
+          ),
+        ),
+      ),
+    );
+  }
+
   List<Widget> library() {
     final t = topic;
     if (t != null) {
@@ -350,22 +379,7 @@ class _TerminologyPageState extends State<TerminologyPage> {
                 padding: const EdgeInsets.all(14),
                 child: Row(
                   children: [
-                    Container(
-                      width: 48,
-                      height: 52,
-                      decoration: BoxDecoration(
-                        color: i.isEven
-                            ? const Color(0xffe3e7d5)
-                            : const Color(0xfffae4ce),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Icon(
-                        platformTopics.contains(t)
-                            ? glyphs[platformTopics.indexOf(t)]
-                            : Icons.code_rounded,
-                        color: i.isEven ? _green : _accent,
-                      ),
-                    ),
+                    topicArt(t),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Column(
@@ -512,7 +526,12 @@ class _TerminologyPageState extends State<TerminologyPage> {
                       flex: 5,
                       child: AspectRatio(
                         aspectRatio: 1.47,
-                        child: Image.asset('assets/trainer/cover.webp', fit: BoxFit.contain, errorBuilder: (_, _, _) => const CustomPaint(painter: _TicketPress())),
+                        child: Image.asset(
+                          'assets/trainer/cover.webp',
+                          fit: BoxFit.contain,
+                          errorBuilder: (_, _, _) =>
+                              const CustomPaint(painter: _TicketPress()),
+                        ),
                       ),
                     ),
                   ],
@@ -947,7 +966,7 @@ class _TerminologyPageState extends State<TerminologyPage> {
       ),
     ),
     gap(20),
-    if (current.example == null)
+    if (current.image.isNotEmpty)
       illustration(current)
     else
       panel([

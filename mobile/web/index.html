@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#f4f0e5">
   <title>Терминал 1С</title>
   <style>
-    html, body { margin: 0; height: 100%; overflow: hidden; background: #f4f0e5; }
+    html, body { margin: 0; overscroll-behavior-y: none; height: 100%; overflow: hidden; background: #f4f0e5; }
     #viewport { position: absolute; top: 0; left: 0; right: 0; height: 100%; height: 100dvh; box-sizing: border-box; }
     #viewport.fullscreen {
       padding-top: calc(max(env(safe-area-inset-top, 0px), var(--tg-safe-area-inset-top, 0px)) + var(--tg-content-safe-area-inset-top, 0px));
@@ -41,6 +41,10 @@
     }
     resizeCourse();
     if (telegram) {
+      if (app.isVersionAtLeast('7.7') && typeof app.disableVerticalSwipes === 'function') {
+        app.disableVerticalSwipes();
+        app.onEvent('activated', () => app.disableVerticalSwipes());
+      }
       app.ready();
       app.expand();
       if (app.isVersionAtLeast('8.0') && !app.isFullscreen) {

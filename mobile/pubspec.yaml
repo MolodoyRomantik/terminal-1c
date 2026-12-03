@@ -16,3 +16,4 @@ flutter:
     - assets/terminology.json
     - assets/terminology/
     - assets/trainer/cover.webp
+    - assets/trainer/topics.jpg

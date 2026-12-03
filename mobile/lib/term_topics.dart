@@ -362,6 +362,25 @@ List<Map<String, dynamic>> _buildTerms() {
         },
     ];
   }
+  // Reuse real interface captures for terms a learner can recognise in these windows.
+  const relatedScreens = {
+    105: (32, 'Шаги процедуры в редакторе модуля'),
+    106: (17, 'Поля ввода в документе 1С'),
+    108: (20, 'Исходный текст модуля в Конфигураторе'),
+    109: (20, 'Рабочее окно редактора модуля'),
+    110: (22, 'Запись команд в редакторе 1С'),
+    111: (31, 'Вызовы и параметры в редакторе модуля'),
+    112: (33, 'Вычисление функции при отладке'),
+    113: (28, 'Просмотр массива в отладчике'),
+    121: (75, 'HTTP-сервис в конфигурации'),
+    122: (75, 'Настройки HTTP-сервиса'),
+    123: (72, 'Представление данных в JSON'),
+    124: (72, 'Запись в формате JSON'),
+    129: (80, 'Изменения проекта в 1С:EDT'),
+    131: (80, 'Рабочая область Git в 1С:EDT'),
+    137: (42, 'Столбцы результата в консоли запросов'),
+    138: (42, 'Строки результата в консоли запросов'),
+  };
   for (final (i, card) in commonVocabulary.indexed) {
     final (name, english, question, definition, example) = card;
     final id = termId(105 + i);
@@ -374,6 +393,11 @@ List<Map<String, dynamic>> _buildTerms() {
       'association': example,
       'example': example,
       'english': english,
+      if (relatedScreens[105 + i] case final screen?) ...{
+        'screenImage': lookup[termId(screen.$1)]!['screenImage'],
+        'screenSource': lookup[termId(screen.$1)]!['screenSource'],
+        'screenTitle': screen.$2,
+      },
       'lesson': 0,
       'hint': definition,
       'options': [
