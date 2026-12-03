@@ -130,7 +130,7 @@ class _TicketPress extends CustomPainter {
     );
     line(83, 72, 93, 71, cream, 2.4);
     for (var i = 0; i < 4; i++) {
-      line(65 + 4 * i, 93, 65 + 4 * i, 97);
+      line(65.0 + 4 * i, 93, 65.0 + 4 * i, 97);
     }
     canvas.drawCircle(const Offset(117, 90), 3, Paint()..color = orange);
     line(83, 104, 161, 96, ink, 3.8);
