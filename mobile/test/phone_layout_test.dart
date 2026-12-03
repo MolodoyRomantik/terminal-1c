@@ -41,7 +41,7 @@ void main() {
       expect(find.text('Билет 1'), findsOneWidget);
       await tester.tap(find.byTooltip('Назад'));
       await tester.pumpAndSettle();
-      expect(find.text('Темы'), findsOneWidget);
+      expect(find.text('Тематические билеты'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   }
