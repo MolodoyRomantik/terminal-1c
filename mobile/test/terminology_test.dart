@@ -77,6 +77,18 @@ void main() {
       await tester.tap(find.text('Билет 1'));
       await tester.pumpAndSettle();
       expect(find.text('Вопрос 1 из 4'), findsOneWidget);
+      final thumbnail = find.byType(Image).first;
+      await tester.ensureVisible(thumbnail);
+      await tester.tap(thumbnail);
+      await tester.pumpAndSettle();
+      final viewer = find.byType(InteractiveViewer);
+      expect(tester.widget<InteractiveViewer>(viewer)
+          .transformationController!.value.entry(0, 0), 2);
+      await tester.tap(viewer);
+      await tester.pumpAndSettle();
+      expect(viewer, findsNothing);
+      expect(find.text('Вопрос 1 из 4'), findsOneWidget);
+      expect(saves, 0);
       final terms = allTerms;
       for (int n = 0; n < 4; n++) {
         final term = terms.firstWhere(

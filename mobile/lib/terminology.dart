@@ -772,22 +772,18 @@ class _TerminologyPageState extends State<TerminologyPage> {
                   ),
                   const Expanded(
                     child: Text(
-                      'Увеличь двумя пальцами',
+                      'Коснись снимка, чтобы вернуться',
                       style: TextStyle(color: _muted),
                     ),
                   ),
                 ],
               ),
               Expanded(
-                child: InteractiveViewer(
-                  minScale: .5,
-                  maxScale: 5,
-                  child: Center(
-                    child: Image.asset(
-                      card.image,
-                      fit: BoxFit.contain,
-                      semanticLabel: 'Окно 1С. ${card.screenTitle}',
-                    ),
+                child: LayoutBuilder(
+                  builder: (context, bounds) => _ZoomedScreenshot(
+                    card: card,
+                    size: bounds.biggest,
+                    onClose: () => Navigator.pop(context),
                   ),
                 ),
               ),
@@ -842,7 +838,7 @@ class _TerminologyPageState extends State<TerminologyPage> {
           SizedBox(width: 6),
           Expanded(
             child: Text(
-              'Снимок из документации 1С · увеличить',
+              'Коснись снимка, чтобы увеличить',
               style: TextStyle(color: _muted, fontSize: 12),
             ),
           ),
@@ -1184,6 +1180,61 @@ class _TerminologyPageState extends State<TerminologyPage> {
                     ],
                   ),
           ),
+        ),
+      ),
+    ),
+  );
+}
+
+class _ZoomedScreenshot extends StatefulWidget {
+  final TermCard card;
+  final Size size;
+  final VoidCallback onClose;
+
+  const _ZoomedScreenshot({
+    required this.card,
+    required this.size,
+    required this.onClose,
+  });
+
+  @override
+  State<_ZoomedScreenshot> createState() => _ZoomedScreenshotState();
+}
+
+class _ZoomedScreenshotState extends State<_ZoomedScreenshot> {
+  late final TransformationController controller =
+      TransformationController(centeredZoom(widget.size));
+
+  Matrix4 centeredZoom(Size size) => Matrix4.diagonal3Values(2, 2, 1)
+    ..setTranslationRaw(-size.width / 2, -size.height / 2, 0);
+
+  @override
+  void didUpdateWidget(_ZoomedScreenshot oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.size != oldWidget.size) {
+      controller.value = centeredZoom(widget.size);
+    }
+  }
+
+  @override
+  void dispose() {
+    controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+    behavior: HitTestBehavior.opaque,
+    onTap: widget.onClose,
+    child: InteractiveViewer(
+      transformationController: controller,
+      minScale: 1,
+      maxScale: 5,
+      child: Center(
+        child: Image.asset(
+          widget.card.image,
+          fit: BoxFit.contain,
+          semanticLabel: 'Окно 1С. ${widget.card.screenTitle}',
         ),
       ),
     ),
