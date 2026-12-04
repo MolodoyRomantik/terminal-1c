@@ -9,7 +9,7 @@ part 'screenshot_tasks.dart';
 
 const _bg = Color(0xfff8f6f0);
 const _surface = Color(0xfffffefa);
-const _accent = Color(0xffa43d13);
+const _accent = Color(0xffbb4815);
 const _muted = Color(0xff60634f);
 const _green = Color(0xff346342);
 const _red = Color(0xff933b32);
@@ -51,6 +51,20 @@ class TermCard {
       options = (json['options'] as List)
           .map((item) => TermOption(Map<String, dynamic>.from(item)))
           .toList();
+}
+
+String? memoryTip(TermCard card) {
+  const tips = {
+    'T105': 'Алгоритм похож на рецепт. Его можно объяснить вслух ещё до того, как написана программа.',
+    'T106': 'Что положили в корзину до подсчёта — то и подали на вход.',
+    'T107': 'Посмотри на дисплей весов после взвешивания. Число на экране — результат.',
+    'T108': 'Представь файл, который открыл разработчик. Написанные в нём команды и есть код.',
+  };
+  if (tips.containsKey(card.id)) return tips[card.id];
+  final tip = card.association.trim();
+  if (tip.isEmpty || tip == card.definition || tip == card.example && !isWorkCase(card) ||
+      card.options.any((o) => o.text == tip)) return null;
+  return tip;
 }
 
 bool isWorkCase(TermCard card) => card.id.startsWith('T') && (int.tryParse(card.id.substring(1)) ?? 0) >= 153;
@@ -377,13 +391,7 @@ class _TerminologyPageState extends State<TerminologyPage> {
           ),
         Padding(
           padding: const EdgeInsets.only(bottom: 10),
-          child: Material(
-            color: _surface,
-            borderRadius: BorderRadius.circular(18),
-            clipBehavior: Clip.antiAlias,
-            child: InkWell(
-              onTap: () => choose(t),
-              child: Padding(
+          child: progressCard(topicCards(t).where(known).length, t.numbers.length, () => choose(t), Padding(
                 padding: const EdgeInsets.all(14),
                 child: Row(
                   children: [
@@ -412,7 +420,7 @@ class _TerminologyPageState extends State<TerminologyPage> {
                   ],
                 ),
               ),
-            ),
+
           ),
         ),
       ],
@@ -717,17 +725,30 @@ class _TerminologyPageState extends State<TerminologyPage> {
     ];
   }
 
+  Widget progressCard(int done, int total, VoidCallback onTap, Widget child) {
+    return Material(
+      color: _surface,
+      borderRadius: BorderRadius.circular(18),
+      clipBehavior: Clip.antiAlias,
+      child: Stack(children: [
+        Positioned.fill(child: Align(
+          alignment: Alignment.centerLeft,
+          child: FractionallySizedBox(
+            widthFactor: done / total,
+            heightFactor: 1,
+            child: const ColoredBox(color: Color(0xffc9e8ab)),
+          ),
+        )),
+        Material(type: MaterialType.transparency, child: InkWell(onTap: onTap, child: child)),
+      ]),
+    );
+  }
+
   Widget ticket(List<TermCard> items, int n) {
     final done = items.where(known).length;
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
-      child: Material(
-        color: _surface,
-        borderRadius: BorderRadius.circular(18),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: () => start(items, packIndex: n),
-          child: Padding(
+      child: progressCard(done, items.length, () => start(items, packIndex: n), Padding(
             padding: const EdgeInsets.all(18),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -759,7 +780,7 @@ class _TerminologyPageState extends State<TerminologyPage> {
               ],
             ),
           ),
-        ),
+
       ),
     );
   }
@@ -979,6 +1000,7 @@ class _TerminologyPageState extends State<TerminologyPage> {
       ),
     ),
     gap(24),
+    if (isWorkCase(current)) ...[body(current.example!), gap(12)],
     Text(
       current.question,
       style: const TextStyle(
@@ -991,7 +1013,7 @@ class _TerminologyPageState extends State<TerminologyPage> {
     gap(20),
     if (current.image.isNotEmpty)
       illustration(current)
-    else
+    else if (!isWorkCase(current))
       panel([
         const Text(
           'Пример',
@@ -1034,7 +1056,7 @@ class _TerminologyPageState extends State<TerminologyPage> {
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                      selected!.id == current.id ? 'Верно!' : 'Давай разберём',
+                      selected!.id == current.id ? 'Верно!' : 'Почему ответ не подошёл',
                       style: TextStyle(
                         color: selected!.id == current.id ? _green : _red,
                         fontSize: 23,
@@ -1048,7 +1070,9 @@ class _TerminologyPageState extends State<TerminologyPage> {
               if (selected!.id != current.id) ...[
                 body('Твой ответ — ${selected!.text}', color: _red),
                 gap(8),
-                body(selected!.explanation, color: _muted),
+                body(current.id == 'T105' && selected!.id == 'T108'
+                    ? 'Код ты увидел бы в файле программы. Здесь кассиру словами перечислили шаги расчёта.'
+                    : selected!.explanation, color: _muted),
                 if (pairReview.available(pairReview.key(current.id, selected!.id), DateTime.now()))
                   TextButton.icon(
                     icon: const Icon(Icons.compare_arrows),
@@ -1057,21 +1081,14 @@ class _TerminologyPageState extends State<TerminologyPage> {
                   ),
                 gap(16),
               ],
-              body('Здесь подходит «${current.term}».'),
-              gap(8),
-              body(current.hint),
-              gap(16),
-              Text(
-                current.english == null
-                    ? 'Как запомнить'
-                    : 'Как говорят в команде',
-                style: TextStyle(color: _accent, fontWeight: FontWeight.w700),
-              ),
-              gap(6),
-              body(
-                current.english == null ? current.association : ' — ',
-                color: _muted,
-              ),
+              body(isWorkCase(current) ? current.hint : 'Правильный ответ — ${current.term}.'),
+              if (!isWorkCase(current)) ...[gap(6), body(current.definition)],
+              if (memoryTip(current) case final tip?) ...[
+                gap(14),
+                const Text('Как запомнить', style: TextStyle(color: _accent, fontWeight: FontWeight.w700)),
+                gap(5), body(tip),
+              ],
+              if (current.english != null) ...[gap(8), body('По-английски — ${current.english}', color: _muted)],
             ]),
           ),
         ),

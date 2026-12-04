@@ -102,7 +102,7 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(target);
         await tester.pumpAndSettle();
-        expect(find.text(n == 0 ? 'Давай разберём' : 'Верно!'), findsOneWidget);
+        expect(find.text(n == 0 ? 'Почему ответ не подошёл' : 'Верно!'), findsOneWidget);
         if (n == 0) {
           expect(
             find.text((term['options'] as List)[1]['explanation']),
