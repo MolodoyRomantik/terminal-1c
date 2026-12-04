@@ -755,10 +755,28 @@ class _TerminologyPageState extends State<TerminologyPage> {
     );
   }
 
-  void zoom(TermCard card) {
-    showDialog<void>(
-      context: context,
-      builder: (context) => Dialog.fullscreen(
+  void zoom(TermCard card, BuildContext thumbnail) {
+    final box = thumbnail.findRenderObject() as RenderBox;
+    final origin = box.localToGlobal(box.size.center(Offset.zero));
+    final initialWidth = box.size.width;
+    final reducedMotion = MediaQuery.disableAnimationsOf(thumbnail);
+    showGeneralDialog<void>(
+      context: thumbnail,
+      barrierDismissible: false,
+      transitionDuration: reducedMotion ? Duration.zero : const Duration(milliseconds: 220),
+      transitionBuilder: (context, animation, _, child) {
+        final size = MediaQuery.sizeOf(context);
+        final t = Curves.easeOutCubic.transform(animation.value);
+        final startScale = (initialWidth / (2 * size.width)).clamp(0.1, 1.0).toDouble();
+        return FadeTransition(
+          opacity: animation,
+          child: Transform.translate(
+            offset: (origin - size.center(Offset.zero)) * (1 - t),
+            child: Transform.scale(scale: startScale + (1 - startScale) * t, child: child),
+          ),
+        );
+      },
+      pageBuilder: (context, _, __) => Dialog.fullscreen(
         backgroundColor: _bg,
         child: SafeArea(
           child: Column(
@@ -804,8 +822,8 @@ class _TerminologyPageState extends State<TerminologyPage> {
       Semantics(
         button: true,
         label: 'Увеличить снимок 1С',
-        child: InkWell(
-          onTap: () => zoom(card),
+        child: Builder(builder: (thumbnail) => InkWell(
+          onTap: () => zoom(card, thumbnail),
           borderRadius: BorderRadius.circular(20),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(20),
@@ -823,7 +841,7 @@ class _TerminologyPageState extends State<TerminologyPage> {
               ),
             ),
           ),
-        ),
+        )),
       ),
       gap(7),
       if (selected != null)
