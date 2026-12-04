@@ -2,7 +2,10 @@ import 'term_topics.dart';
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'confusion_review.dart';
 part 'ticket_press.dart';
+part 'confusion_practice.dart';
+part 'screenshot_tasks.dart';
 
 const _bg = Color(0xfff8f6f0);
 const _surface = Color(0xfffffefa);
@@ -49,6 +52,8 @@ class TermCard {
           .map((item) => TermOption(Map<String, dynamic>.from(item)))
           .toList();
 }
+
+bool isWorkCase(TermCard card) => card.id.startsWith('T') && (int.tryParse(card.id.substring(1)) ?? 0) >= 153;
 
 class TerminologyPage extends StatefulWidget {
   final Map progress;
@@ -180,6 +185,8 @@ class _TerminologyPageState extends State<TerminologyPage> {
     if (scroll.hasClients) scroll.jumpTo(0);
   }
 
+  void refreshPairPractice() => setState(() {});
+
   void answer(TermOption option) {
     if (selected != null) return;
     final ok = option.id == current.id;
@@ -190,6 +197,7 @@ class _TerminologyPageState extends State<TerminologyPage> {
         correct++;
       } else {
         mistakes.add(current);
+        if (!isWorkCase(current)) pairReview.record(current.id, option.id);
       }
       final previous = records[current.id] as Map? ?? {};
       records[current.id] = {
@@ -680,6 +688,7 @@ class _TerminologyPageState extends State<TerminologyPage> {
     final errors = cards.where(wrong).length;
     return [
       heading('Мои ошибки'),
+      ...pairTiles(),
       gap(8),
       body(
         errors == 0
@@ -946,7 +955,7 @@ class _TerminologyPageState extends State<TerminologyPage> {
             style: const TextStyle(color: _muted),
           ),
         ),
-        Text('Урок ${current.lesson}', style: const TextStyle(color: _muted)),
+        Text(isWorkCase(current) ? 'Рабочая ситуация' : current.lesson == 0 ? 'Терминология' : 'Урок ${current.lesson}', style: const TextStyle(color: _muted)),
       ],
     ),
     gap(10),
@@ -1040,6 +1049,12 @@ class _TerminologyPageState extends State<TerminologyPage> {
                 body('Твой ответ — ${selected!.text}', color: _red),
                 gap(8),
                 body(selected!.explanation, color: _muted),
+                if (pairReview.available(pairReview.key(current.id, selected!.id), DateTime.now()))
+                  TextButton.icon(
+                    icon: const Icon(Icons.compare_arrows),
+                    label: const Text('Различить на примерах'),
+                    onPressed: () => openPair(current.id, selected!.id),
+                  ),
                 gap(16),
               ],
               body('Здесь подходит «${current.term}».'),
@@ -1061,6 +1076,8 @@ class _TerminologyPageState extends State<TerminologyPage> {
           ),
         ),
       ),
+      if (_saleSpots.containsKey(current.id))
+        _ScreenshotTask(key: ValueKey(current.id), spot: _saleSpots[current.id]!),
     ],
   ];
   List<Widget> result() => [

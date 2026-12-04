@@ -1,3 +1,4 @@
+import 'confusion_review_test.dart' as confusion;
 import 'terminology_test.dart' as terminology;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -5,6 +6,7 @@ import 'package:terminal_course/terminology.dart';
 
 void main() {
   terminology.main();
+  confusion.main();
   for (final size in [const Size(320, 568), const Size(414, 768)]) {
     testWidgets('Topic catalogue, tickets and saved progress at $size', (
       tester,
@@ -25,7 +27,7 @@ void main() {
           ),
         ),
       );
-      expect(find.text('1 из 152'), findsOneWidget);
+      expect(find.text('1 из 160'), findsOneWidget);
       await tester.ensureVisible(find.text('Темы').last);
       await tester.tap(find.text('Темы').last);
       await tester.pumpAndSettle();

@@ -1,5 +1,6 @@
 import 'terminology_data.dart';
 import 'common_vocabulary.dart';
+import 'colleague_cases.dart';
 
 class TermTopic {
   final String title, subtitle;
@@ -147,6 +148,7 @@ final termTopics = [
     [129, 130, 131, 132, 133, 134, 135, 136, 149, 150, 151, 152],
   ),
   platformTopics[8],
+  const TermTopic('Что имел в виду коллега?', 'Два билета о рабочих просьбах: от заявки до проверки исправления', [153,154,155,156,157,158,159,160]),
 ];
 String termId(int n) => 'T${n.toString().padLeft(2, '0')}';
 
@@ -409,6 +411,9 @@ List<Map<String, dynamic>> _buildTerms() {
           },
       ],
     };
+  }
+  for (final card in colleagueCases) {
+    lookup[card['id'] as String] = card;
   }
   return lookup.values.toList();
 }
