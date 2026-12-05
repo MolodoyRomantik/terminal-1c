@@ -1,4 +1,5 @@
 import 'terminology_data.dart';
+import 'learning_copy.dart';
 import 'common_vocabulary.dart';
 import 'colleague_cases.dart';
 
@@ -415,5 +416,29 @@ List<Map<String, dynamic>> _buildTerms() {
   for (final card in colleagueCases) {
     lookup[card['id'] as String] = card;
   }
-  return lookup.values.toList();
+  return [
+    for (final entry in learningCopy.entries)
+      {
+        ...lookup[termId(entry.key)]!,
+        'term': entry.value[0],
+        'definition': entry.value[1],
+        'association': entry.value[2],
+        'question': entry.value[3],
+        'hint': entry.value[4],
+        'example': visualExamples[entry.key] ?? entry.value[2],
+        if (extraScreens[entry.key] case final source?) ...{
+          'screenImage': lookup[termId(source)]!['screenImage'],
+          'screenSource': lookup[termId(source)]!['screenSource'],
+          'screenTitle': (lookup[termId(source)]!['screenTitle'] as String).split('·').first.trim(),
+        },
+        'options': [
+          for (final id in [entry.key, ...alternatives[entry.key]!])
+            {
+              'id': termId(id),
+              'text': learningCopy[id]![0],
+              'explanation': learningCopy[id]![1],
+            },
+        ],
+      },
+  ];
 }

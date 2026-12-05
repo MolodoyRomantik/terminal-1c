@@ -27,25 +27,17 @@ void main() {
         expect(ids.contains(option['id']), isTrue);
         expect((option['explanation'] as String).isNotEmpty, isTrue);
       }
-      if (term['example'] != null) {
-        if (int.parse((term['id'] as String).substring(1)) <= 152) expect(term['english'], isNotEmpty);
-        continue;
+      expect(options.map((o) => o['text']).toSet(), hasLength(4));
+      for (final field in ['question', 'definition', 'association', 'hint', 'example']) {
+        expect(term[field], isNotEmpty, reason: '${term['id']} $field');
       }
-      expect(term['screenImage'], startsWith('assets/terminology/'));
-      expect(term['screenSource'], startsWith('https://'));
-      expect((term['screenTitle'] as String).isNotEmpty, isTrue);
+      expect(term['association'], isNot(equals(term['definition'])));
+      if (term['screenImage'] != null) {
+        expect(term['screenSource'], startsWith('https://'));
+        expect(term['screenImage'], startsWith('assets/terminology/'));
+      }
     }
-  });
-  test('120 questions select screenshots and arithmetic keeps its example', () async {
-    final illustrated = allTerms
-        .where((t) => t['screenImage'] != null)
-        .toList();
-    expect(illustrated.length, 120);
-    expect(
-      allTerms.firstWhere((t) => t['id'] == 'T107')['screenImage'],
-      isNull,
-    );
-    expect(illustrated.every((t) => (t['screenImage'] as String).startsWith('assets/terminology/') && (t['screenTitle'] as String).isNotEmpty), isTrue);
+    expect(terms.where((t) => t['screenImage'] != null).length, greaterThanOrEqualTo(120));
   });
   for (final width in [320.0, 414.0]) {
     testWidgets('Four answers, feedback, retry and saved progress at $width', (
@@ -76,6 +68,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Билет 1'));
       await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Проверить себя'));
       await tester.tap(find.text('Проверить себя'));
       await tester.pumpAndSettle();
       expect(find.text('Вопрос 1 из 4'), findsOneWidget);
@@ -94,7 +87,8 @@ void main() {
       final terms = allTerms;
       for (int n = 0; n < 4; n++) {
         if (n > 0) {
-          await tester.tap(find.text('Проверить себя'));
+          await tester.ensureVisible(find.text('Проверить себя'));
+      await tester.tap(find.text('Проверить себя'));
           await tester.pumpAndSettle();
         }
         final term = terms.firstWhere(

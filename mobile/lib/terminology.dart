@@ -54,20 +54,6 @@ class TermCard {
           .toList();
 }
 
-String? memoryTip(TermCard card) {
-  const tips = {
-    'T105': 'Алгоритм похож на рецепт. Его можно объяснить вслух ещё до того, как написана программа.',
-    'T106': 'Что положили в корзину до подсчёта — то и подали на вход.',
-    'T107': 'Посмотри на дисплей весов после взвешивания. Число на экране — результат.',
-    'T108': 'Представь файл, который открыл разработчик. Написанные в нём команды и есть код.',
-  };
-  if (tips.containsKey(card.id)) return tips[card.id];
-  final tip = card.association.trim();
-  if (tip.isEmpty || tip == card.definition || tip == card.example && !isWorkCase(card) ||
-      card.options.any((o) => o.text == tip)) return null;
-  return tip;
-}
-
 bool isWorkCase(TermCard card) => card.id.startsWith('T') && (int.tryParse(card.id.substring(1)) ?? 0) >= 153;
 
 class TerminologyPage extends StatefulWidget {
@@ -196,7 +182,7 @@ class _TerminologyPageState extends State<TerminologyPage> {
       selected = null;
       finished = false;
       mistakes.clear();
-      studying = !records.containsKey(current.id);
+      studying = section == _Section.topics && (records[current.id] as Map?)?['lessonEdition'] != 2;
       choices = List.of(current.options)..shuffle(Random());
     });
     top();
@@ -218,13 +204,14 @@ class _TerminologyPageState extends State<TerminologyPage> {
         correct++;
       } else {
         mistakes.add(current);
-        if (!isWorkCase(current)) pairReview.record(current.id, option.id);
+        pairReview.record(current.id, option.id);
       }
       final previous = records[current.id] as Map? ?? {};
       records[current.id] = {
         ...previous,
         ...reviewAfterAnswer(previous, ok, DateTime.now()),
         'correct': ok,
+        'lessonEdition': 2,
         'attempts': (previous['attempts'] as num? ?? 0) + 1,
       };
       widget.progress['total'] = (widget.progress['total'] as num? ?? 0) + 1;
@@ -253,7 +240,7 @@ class _TerminologyPageState extends State<TerminologyPage> {
       } else {
         index++;
         selected = null;
-        studying = !records.containsKey(current.id);
+        studying = section == _Section.topics && (records[current.id] as Map?)?['lessonEdition'] != 2;
       choices = List.of(current.options)..shuffle(Random());
       }
     });
@@ -1011,6 +998,24 @@ class _TerminologyPageState extends State<TerminologyPage> {
     );
   }
 
+  Widget exampleFigure(String example) {
+    final parts = example.split('→');
+    return panel([
+      const Text('Пример', style: TextStyle(color: _green, fontWeight: FontWeight.bold)),
+      gap(8),
+      Wrap(spacing: 6, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          for (final (index, part) in parts.indexed) ...[
+            if (index > 0) const Icon(Icons.arrow_forward_rounded, color: _green, size: 18),
+            DecoratedBox(
+              decoration: BoxDecoration(color: const Color(0xffe6efd9), borderRadius: BorderRadius.circular(9)),
+              child: Padding(padding: const EdgeInsets.all(9), child: body(part.trim())),
+            ),
+          ],
+        ]),
+    ]);
+  }
+
   void showTerm(bool value) {
     setState(() => studying = value);
     top();
@@ -1022,9 +1027,8 @@ class _TerminologyPageState extends State<TerminologyPage> {
     heading(current.term),
     gap(10),
     body(current.definition),
-    if ((memoryTip(current) ?? current.example) case final example?) ...[
-      gap(16), panel([body(example)]),
-    ],
+    gap(16), panel([body(current.association)]),
+    if (current.image.isNotEmpty) ...[gap(12), illustration(current)],
     gap(20),
     button('Проверить себя', () => showTerm(false)),
   ] : [
@@ -1060,7 +1064,7 @@ class _TerminologyPageState extends State<TerminologyPage> {
       ),
     ),
     gap(24),
-    if (isWorkCase(current)) ...[body(current.example!), gap(12)],
+
     Text(
       current.question,
       style: const TextStyle(
@@ -1073,15 +1077,8 @@ class _TerminologyPageState extends State<TerminologyPage> {
     gap(20),
     if (current.image.isNotEmpty)
       illustration(current)
-    else if (!isWorkCase(current))
-      panel([
-        const Text(
-          'Пример',
-          style: TextStyle(color: _green, fontWeight: FontWeight.bold),
-        ),
-        gap(5),
-        body(current.example!),
-      ]),
+    else
+      exampleFigure(current.example!),
     gap(20),
     for (int n = 0; n < choices.length; n++) optionTile(choices[n], n),
     if (selected == null)
@@ -1132,9 +1129,7 @@ class _TerminologyPageState extends State<TerminologyPage> {
               if (selected!.id != current.id) ...[
                 body('Твой ответ — ${selected!.text}', color: _red),
                 gap(8),
-                body(current.id == 'T105' && selected!.id == 'T108'
-                    ? 'Код ты увидел бы в файле программы. Здесь кассиру словами перечислили шаги расчёта.'
-                    : selected!.explanation, color: _muted),
+                body(selected!.explanation, color: _muted),
                 if (pairReview.available(pairReview.key(current.id, selected!.id), DateTime.now()))
                   TextButton.icon(
                     icon: const Icon(Icons.compare_arrows),
@@ -1143,13 +1138,11 @@ class _TerminologyPageState extends State<TerminologyPage> {
                   ),
                 gap(16),
               ],
-              body(isWorkCase(current) ? current.hint : 'Правильный ответ — ${current.term}.'),
-              if (!isWorkCase(current)) ...[gap(6), body(current.definition)],
-              if (memoryTip(current) case final tip?) ...[
-                gap(14),
-                const Text('Как запомнить', style: TextStyle(color: _accent, fontWeight: FontWeight.w700)),
-                gap(5), body(tip),
-              ],
+              body('Правильный ответ — ${current.term}.'),
+              gap(6), body(current.hint),
+              gap(14),
+              const Text('Как запомнить', style: TextStyle(color: _accent, fontWeight: FontWeight.w700)),
+              gap(5), body(current.association),
               if (current.english != null) ...[gap(8), body('По-английски — ${current.english}', color: _muted)],
             ]),
           ),
