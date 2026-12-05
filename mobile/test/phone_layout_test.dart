@@ -49,7 +49,7 @@ void main() {
       expect(find.text('Билет 2'), findsOneWidget);
       await tester.tap(find.text('Билет 1'));
       await tester.pumpAndSettle();
-      expect(find.text('Вопрос 1 из 4'), findsOneWidget);
+      expect(find.text('Знакомство с термином · 1 из 4'), findsOneWidget);
       await tester.tap(find.byTooltip('Назад'));
       await tester.pumpAndSettle();
       expect(find.text('Билет 1'), findsOneWidget);

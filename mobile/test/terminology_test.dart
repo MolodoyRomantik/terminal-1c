@@ -76,6 +76,8 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Билет 1'));
       await tester.pumpAndSettle();
+      await tester.tap(find.text('Проверить себя'));
+      await tester.pumpAndSettle();
       expect(find.text('Вопрос 1 из 4'), findsOneWidget);
       final thumbnail = find.byType(Image).first;
       await tester.ensureVisible(thumbnail);
@@ -91,6 +93,10 @@ void main() {
       expect(saves, 0);
       final terms = allTerms;
       for (int n = 0; n < 4; n++) {
+        if (n > 0) {
+          await tester.tap(find.text('Проверить себя'));
+          await tester.pumpAndSettle();
+        }
         final term = terms.firstWhere(
           (e) => e['id'] == termId([1, 16, 17, 18][n]),
         );

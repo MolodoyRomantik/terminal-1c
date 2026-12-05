@@ -109,8 +109,10 @@ class _TerminologyPageState extends State<TerminologyPage> {
     top();
   }
 
+  final byId = <String, TermCard>{};
+  bool studying = false;
+
   List<TermCard> topicCards(TermTopic t) {
-    final byId = {for (final c in cards) c.id: c};
     return [for (final n in t.numbers) byId[termId(n)]!];
   }
 
@@ -167,6 +169,7 @@ class _TerminologyPageState extends State<TerminologyPage> {
       if (!mounted) return;
       setState(() {
         cards = loaded;
+        byId.addEntries(loaded.map((c) => MapEntry(c.id, c)));
         loading = false;
       });
     } catch (_) {
@@ -193,6 +196,7 @@ class _TerminologyPageState extends State<TerminologyPage> {
       selected = null;
       finished = false;
       mistakes.clear();
+      studying = !records.containsKey(current.id);
       choices = List.of(current.options)..shuffle(Random());
     });
     top();
@@ -249,7 +253,8 @@ class _TerminologyPageState extends State<TerminologyPage> {
       } else {
         index++;
         selected = null;
-        choices = List.of(current.options)..shuffle(Random());
+        studying = !records.containsKey(current.id);
+      choices = List.of(current.options)..shuffle(Random());
       }
     });
     top();
@@ -342,7 +347,7 @@ class _TerminologyPageState extends State<TerminologyPage> {
               -1 + (cell % 4) * 2 / 3,
               -1 + (cell ~/ 4) * 2 / 3,
             ),
-            child: Image.asset('assets/trainer/topics.jpg', fit: BoxFit.fill),
+            child: Image.asset('assets/trainer/topics.jpg', cacheWidth: (edge * 4 * MediaQuery.devicePixelRatioOf(context)).ceil(), fit: BoxFit.fill),
           ),
         ),
       ),
@@ -1006,7 +1011,23 @@ class _TerminologyPageState extends State<TerminologyPage> {
     );
   }
 
-  List<Widget> question() => [
+  void showTerm(bool value) {
+    setState(() => studying = value);
+    top();
+  }
+
+  List<Widget> question() => studying ? [
+    body('Знакомство с термином · ${index + 1} из ${session.length}', color: _green),
+    gap(16),
+    heading(current.term),
+    gap(10),
+    body(current.definition),
+    if ((memoryTip(current) ?? current.example) case final example?) ...[
+      gap(16), panel([body(example)]),
+    ],
+    gap(20),
+    button('Проверить себя', () => showTerm(false)),
+  ] : [
     Row(
       children: [
         Expanded(
@@ -1063,6 +1084,8 @@ class _TerminologyPageState extends State<TerminologyPage> {
       ]),
     gap(20),
     for (int n = 0; n < choices.length; n++) optionTile(choices[n], n),
+    if (selected == null)
+      TextButton(onPressed: () => showTerm(true), child: const Text('Вспомнить значение')),
     if (selected != null) ...[
       gap(6),
       Semantics(
