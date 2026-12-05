@@ -1,4 +1,5 @@
 import 'term_topics.dart';
+import 'repetition.dart';
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -14,7 +15,7 @@ const _muted = Color(0xff60634f);
 const _green = Color(0xff346342);
 const _red = Color(0xff933b32);
 
-enum _Section { desk, topics, errors }
+enum _Section { desk, topics, errors, review }
 
 class TermOption {
   final String id, text, explanation;
@@ -127,7 +128,9 @@ class _TerminologyPageState extends State<TerminologyPage> {
 
   void back() {
     if (session.isNotEmpty) {
-      if (section == _Section.errors) {
+      if (section == _Section.review) {
+        visit(_Section.desk);
+      } else if (section == _Section.errors) {
         visit(_Section.errors);
       } else {
         home();
@@ -215,6 +218,8 @@ class _TerminologyPageState extends State<TerminologyPage> {
       }
       final previous = records[current.id] as Map? ?? {};
       records[current.id] = {
+        ...previous,
+        ...reviewAfterAnswer(previous, ok, DateTime.now()),
         'correct': ok,
         'attempts': (previous['attempts'] as num? ?? 0) + 1,
       };
@@ -630,6 +635,8 @@ class _TerminologyPageState extends State<TerminologyPage> {
         ),
       ),
       gap(10),
+      reviewTile(),
+      gap(10),
       Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -653,6 +660,35 @@ class _TerminologyPageState extends State<TerminologyPage> {
         ],
       ),
     ];
+  }
+
+  Widget reviewTile() {
+    final now = DateTime.now();
+    final seen = cards.where((c) => records[c.id] is Map).toList();
+    DateTime date(TermCard c) => nextReview(records[c.id] as Map) ?? DateTime(1970);
+    seen.sort((a, b) => date(a).compareTo(date(b)));
+    final due = seen.where((c) => !date(c).isAfter(now)).toList();
+    final nextDate = seen.isEmpty ? null : date(seen.first);
+    final detail = due.isNotEmpty
+        ? 'К повторению: ${due.length} · До 4 за один раз'
+        : nextDate == null ? 'Здесь появятся пройденные вопросы'
+        : 'Следующее повторение · ${nextDate.day.toString().padLeft(2, '0')}.${nextDate.month.toString().padLeft(2, '0')}';
+    return Material(
+      color: const Color(0xffe6efd9),
+      borderRadius: BorderRadius.circular(17),
+      clipBehavior: Clip.antiAlias,
+      child: ListTile(
+        leading: const CircleAvatar(backgroundColor: Color(0xffcee0bb),
+            child: Icon(Icons.event_repeat_rounded, color: _green)),
+        title: const Text('Интервальное повторение', style: TextStyle(fontWeight: FontWeight.w700)),
+        subtitle: Text(detail, style: const TextStyle(color: _muted)),
+        trailing: due.isEmpty ? null : const Icon(Icons.arrow_forward_rounded, color: _green),
+        onTap: due.isEmpty ? null : () {
+          section = _Section.review;
+          start(due.take(4).toList());
+        },
+      ),
+    );
   }
 
   Widget modeTile(
@@ -736,7 +772,10 @@ class _TerminologyPageState extends State<TerminologyPage> {
           child: FractionallySizedBox(
             widthFactor: done / total,
             heightFactor: 1,
-            child: const ColoredBox(color: Color(0xffc9e8ab)),
+            child: const DecoratedBox(decoration: BoxDecoration(
+              gradient: LinearGradient(colors: [Color(0xffe0efcd), Color(0xffbddf9f)]),
+              border: Border(right: BorderSide(color: Color(0xff94be76))),
+            )),
           ),
         )),
         Material(type: MaterialType.transparency, child: InkWell(onTap: onTap, child: child)),
@@ -1149,7 +1188,7 @@ class _TerminologyPageState extends State<TerminologyPage> {
       gap(10),
     ],
     button(
-      section == _Section.errors ? 'К моим ошибкам' : 'К билетам темы',
+      section == _Section.review ? 'На главную' : section == _Section.errors ? 'К моим ошибкам' : 'К билетам темы',
       back,
       secondary: true,
     ),
@@ -1175,7 +1214,7 @@ class _TerminologyPageState extends State<TerminologyPage> {
               ),
               title: Text(
                 session.isNotEmpty
-                    ? topic!.title
+                    ? (topic?.title ?? 'Интервальное повторение')
                     : section == _Section.errors
                     ? 'Повторение'
                     : topic == null
