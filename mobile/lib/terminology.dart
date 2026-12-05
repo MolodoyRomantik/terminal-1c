@@ -635,8 +635,6 @@ class _TerminologyPageState extends State<TerminologyPage> {
         ),
       ),
       gap(10),
-      reviewTile(),
-      gap(10),
       Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -659,6 +657,8 @@ class _TerminologyPageState extends State<TerminologyPage> {
           ),
         ],
       ),
+      gap(10),
+      reviewTile(),
     ];
   }
 
