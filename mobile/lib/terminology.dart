@@ -1,5 +1,6 @@
 import 'term_topics.dart';
 import 'repetition.dart';
+import 'syntax_branch.dart';
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -651,6 +652,19 @@ class _TerminologyPageState extends State<TerminologyPage> {
       ),
       gap(10),
       reviewTile(),
+      gap(10),
+      Material(color: const Color(0xffffead3), borderRadius: BorderRadius.circular(17),
+        clipBehavior: Clip.antiAlias, child: ListTile(
+          leading: const Icon(Icons.code_rounded, color: _accent),
+          title: const Text('Синтаксис 1С', style: TextStyle(fontWeight: FontWeight.w700)),
+          subtitle: Text('От строки до функции · ${widget.progress['syntaxCompleted'] ?? 0}/${lessons.length}'),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () async {
+            await Navigator.push(context, MaterialPageRoute<void>(builder: (_) =>
+              SyntaxBranch(progress: widget.progress, onSave: widget.onSave)));
+            if (mounted) setState(() {});
+          },
+        )),
     ];
   }
 

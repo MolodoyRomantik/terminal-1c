@@ -1,3 +1,4 @@
+import 'package:terminal_course/syntax_branch.dart';
 import 'package:terminal_course/repetition.dart';
 import 'confusion_review_test.dart' as confusion;
 import 'terminology_test.dart' as terminology;
@@ -6,6 +7,22 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:terminal_course/terminology.dart';
 
 void main() {
+  testWidgets('Syntax training unlocks the next step only after a correct answer', (tester) async {
+    final progress = <String, dynamic>{};
+    await tester.pumpWidget(MaterialApp(home: SyntaxBranch(progress: progress, onSave: () {})));
+    await tester.tap(find.text('Команда и текст'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(OutlinedButton, 'Сообщить'));
+    await tester.pumpAndSettle();
+    expect(progress, isEmpty);
+    await tester.tap(find.widgetWithText(OutlinedButton, 'Привет'));
+    await tester.pumpAndSettle();
+    expect(progress['syntaxCompleted'], 1);
+    await tester.ensureVisible(find.text('Следующий шаг'));
+    await tester.tap(find.text('Следующий шаг'));
+    await tester.pumpAndSettle();
+    expect(find.text('Шаг 2 из 12'), findsOneWidget);
+  });
   test('Review intervals advance only on a due answer and reset after an error', () {
     final day = DateTime(2026, 12, 5);
     final first = reviewAfterAnswer({}, true, day);
